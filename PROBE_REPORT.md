@@ -121,6 +121,8 @@ timeout 30 sh -c 'while [ -e /var/run/docker.pid ]; do sleep 1; done'
 
 So every session still has to run `dockerd >/var/log/dockerd.log 2>&1 &` before `supabase start`. With the cached images, starting the daemon and then `supabase start --eager` took about 15 s here. The one place to put this is a `SessionStart` hook in `.claude/settings.json`, or a line in CLAUDE.md telling agents to run it. I'd go with the hook, so agents don't have to remember.
 
+Also, during this probe the session's worker process restarted, and **the hand-started `dockerd` died with it** (containers gone; the stack record was left behind). From another branch, `supabase stack destroy --stack default` answered `No managed stack named "default" was found`, but destroying it by ID (`--stack 8d98833e`) worked. Any hook should start `dockerd` only if `docker info` fails, so it's safe to rerun.
+
 Two caveats:
 - **Lockfile changes:** if `supabase.lock` changes (CLI or service upgrade), the snapshot's images go stale and `supabase start` pulls the new ones at session time. The cache also expires after roughly two days. Bumping `SUPABASE_VERSION` in the script triggers a rebuild.
 - **Fork protection:** the script skips step 3 silently if the repo directory isn't named `supabase-starter`.
