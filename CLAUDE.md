@@ -1,2 +1,2 @@
 See [README.md](README.md).
-Skills in `.agents/skills/` are suggestions, use judgement.
+Skills in `.agents/skills/` are only suggestions, use your judgement.
