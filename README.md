@@ -18,7 +18,7 @@ supabase db schema declarative sync -f <change_name> --apply
 
 ## Tests
 
-RLS tests live in `supabase/tests/` ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)):
+RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)):
 
 ```sh
 supabase test db
