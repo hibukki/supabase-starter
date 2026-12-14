@@ -3,7 +3,7 @@
 ## Dev env
 
 ```sh
-supabase start
+supabase start  # docker/native runtime: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes
 ```
 
 Each worktree gets its own [local stack](https://supabase.com/docs/guides/local-development/running-multiple-local-projects), tied to the git branch: run `supabase stack destroy` before removing a worktree or switching branches.
