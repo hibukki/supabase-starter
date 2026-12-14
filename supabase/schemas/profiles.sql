@@ -18,7 +18,7 @@ create policy "Allow users to update their own profile"
   with check ((select auth.uid()) = id);
 
 -- https://supabase.com/docs/guides/auth/managing-user-data#using-triggers
-create function public.create_profile_for_new_user()
+create function private.create_profile_for_new_user()
 returns trigger
 language plpgsql
 security definer
@@ -30,6 +30,8 @@ begin
 end;
 $$;
 
+revoke execute on function private.create_profile_for_new_user() from public;
+
 create trigger on_auth_user_created
   after insert on auth.users
-  for each row execute function public.create_profile_for_new_user();
+  for each row execute function private.create_profile_for_new_user();
