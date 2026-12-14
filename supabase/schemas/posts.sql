@@ -31,3 +31,11 @@ create policy "Allow users to delete their own posts"
   on public.posts for delete
   to authenticated
   using ((select auth.uid()) = author_id);
+
+revoke all on table public.posts from anon, authenticated, service_role;
+grant select on table public.posts to anon;
+grant select, delete on table public.posts to authenticated;
+grant insert (author_id, title, body, published) on table public.posts to authenticated;
+grant update (title, body, published) on table public.posts to authenticated;
+grant select, insert, update, delete on table public.posts to service_role;
+revoke all on sequence public.posts_id_seq from anon, authenticated, service_role;
