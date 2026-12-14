@@ -1,5 +1,3 @@
--- Author writes, everyone reads once published.
-
 create table public.posts (
   id bigint generated always as identity primary key,
   author_id uuid not null references public.profiles (id) on delete cascade,

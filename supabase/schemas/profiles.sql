@@ -1,5 +1,3 @@
--- One public profile per auth user, created automatically on sign-up.
-
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '',
