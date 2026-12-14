@@ -1,3 +1,4 @@
+-- https://supabase.com/docs/guides/database/postgres/testing-row-level-security
 begin;
 select plan(19);
 
