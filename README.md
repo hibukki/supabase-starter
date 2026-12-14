@@ -16,7 +16,7 @@ Edit the schema, then generate and apply a migration ([declarative schemas](http
 supabase db schema declarative sync -f <change_name> --apply
 ```
 
-## Tests
+### Tests
 
 RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)):
 
