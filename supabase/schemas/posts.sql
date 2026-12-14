@@ -11,6 +11,7 @@ create index posts_author_id_idx on public.posts (author_id);
 
 alter table public.posts enable row level security;
 
+-- https://supabase.com/docs/guides/database/database-advisors?lint=0006_multiple_permissive_policies
 create policy "Allow reading published posts, and authors their own drafts"
   on public.posts for select
   to anon, authenticated
@@ -32,6 +33,7 @@ create policy "Allow users to delete their own posts"
   to authenticated
   using ((select auth.uid()) = author_id);
 
+-- https://supabase.com/docs/guides/api/securing-your-api
 revoke all on table public.posts from anon, authenticated, service_role;
 grant select on table public.posts to anon;
 grant select, delete on table public.posts to authenticated;

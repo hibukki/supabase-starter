@@ -17,6 +17,7 @@ create policy "Allow users to update their own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
+-- https://supabase.com/docs/guides/api/securing-your-api
 revoke all on table public.profiles from anon, authenticated, service_role;
 grant select on table public.profiles to anon;
 grant select on table public.profiles to authenticated;
