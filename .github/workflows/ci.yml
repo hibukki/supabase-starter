@@ -6,7 +6,7 @@ on:
     branches: [main]
 
 jobs:
-  schema-drift:
+  database:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
@@ -15,13 +15,5 @@ jobs:
           version: 3.6.0
       - name: supabase/schemas/ and supabase/migrations/ agree
         run: supabase db schema declarative sync --exit-code --strict-coverage
-
-  database-tests:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
-      - uses: supabase/setup-cli@v3
-        with:
-          version: 3.6.0
       - run: supabase db start
       - run: supabase test db
