@@ -1,5 +1,4 @@
 // Auth state: https://github.com/supabase/supabase/blob/master/examples/auth/quickstarts/react/src/App.jsx
-// Email + password: https://supabase.com/docs/guides/auth/passwords
 import { useEffect, useState, type FormEvent } from 'react'
 import type { JwtPayload } from '@supabase/supabase-js'
 import type { Tables } from './database.types'
@@ -7,11 +6,12 @@ import { supabase } from './lib/supabaseClient'
 
 export default function App() {
   const [claims, setClaims] = useState<JwtPayload | null>(null)
+  const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     const loadClaims = async () => {
       const { data, error } = await supabase.auth.getClaims()
-      if (error) throw error
+      setAuthErrorMessage(error?.message ?? null)
       setClaims(data?.claims ?? null)
     }
     loadClaims()
@@ -26,6 +26,7 @@ export default function App() {
   return (
     <main>
       <h1>supabase-starter</h1>
+      {authErrorMessage && <p role="alert">{authErrorMessage}</p>}
       {claims ? (
         <p>
           Signed in as {claims.email} <button onClick={() => supabase.auth.signOut()}>Sign out</button>
@@ -33,41 +34,42 @@ export default function App() {
       ) : (
         <AuthForm />
       )}
-      {/* Why key: refetch posts when the user changes */}
+      {/* https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes */}
       <Posts key={claims?.sub ?? 'anon'} isSignedIn={claims !== null} />
     </main>
   )
 }
 
+// Form actions: https://react.dev/reference/react-dom/components/form
 function AuthForm() {
-  const [email, setEmail] = useState('')
-  const [password, setPassword] = useState('')
-  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+  const [message, setMessage] = useState<string | null>(null)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const submitter = (event.nativeEvent as SubmitEvent).submitter as HTMLButtonElement
-    const { error } =
-      submitter.value === 'sign-up'
-        ? await supabase.auth.signUp({ email, password })
-        : await supabase.auth.signInWithPassword({ email, password })
-    setErrorMessage(error?.message ?? null)
+  function readCredentials(formData: FormData) {
+    return { email: String(formData.get('email')), password: String(formData.get('password')) }
+  }
+
+  async function signIn(formData: FormData) {
+    const { error } = await supabase.auth.signInWithPassword(readCredentials(formData))
+    setMessage(error?.message ?? null)
+  }
+
+  async function signUp(formData: FormData) {
+    const { data, error } = await supabase.auth.signUp(readCredentials(formData))
+    if (error) {
+      setMessage(error.message)
+      return
+    }
+    // No session means the project requires email confirmation: https://supabase.com/docs/guides/auth/passwords
+    setMessage(data.session ? null : 'Check your email to confirm your account.')
   }
 
   return (
-    <form onSubmit={handleSubmit}>
-      <input type="email" autoComplete="email" placeholder="Email" value={email} onChange={(e) => setEmail(e.target.value)} required />
-      <input
-        type="password"
-        autoComplete="current-password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <button value="sign-in">Sign in</button>
-      <button value="sign-up">Sign up</button>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
+    <form action={signIn}>
+      <input name="email" type="email" autoComplete="email" placeholder="Email" required />
+      <input name="password" type="password" autoComplete="current-password" placeholder="Password" required />
+      <button>Sign in</button>
+      <button formAction={signUp}>Sign up</button>
+      {message && <p role="alert">{message}</p>}
     </form>
   )
 }
@@ -82,6 +84,7 @@ function Posts({ isSignedIn }: { isSignedIn: boolean }) {
       setErrorMessage(error.message)
       return
     }
+    setErrorMessage(null)
     setPosts(data)
   }
 
@@ -91,7 +94,10 @@ function Posts({ isSignedIn }: { isSignedIn: boolean }) {
 
   async function publish(postId: number) {
     const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId)
-    setErrorMessage(error?.message ?? null)
+    if (error) {
+      setErrorMessage(error.message)
+      return
+    }
     await loadPosts()
   }
 
