@@ -15,5 +15,3 @@ Edit `supabase/schemas/`, then generate and apply a migration ([declarative sche
 ```sh
 supabase db schema declarative sync -f <change_name> --apply
 ```
-
-Commit the schema and the migration together.
