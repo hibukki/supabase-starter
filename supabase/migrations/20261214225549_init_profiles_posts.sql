@@ -2,11 +2,11 @@ SET local check_function_bodies = off;
 
 CREATE TABLE "public"."posts" (
   "id"         bigint                   GENERATED ALWAYS AS IDENTITY NOT NULL,
-  "author_id"  uuid                     NOT NULL,
   "title"      text                     NOT NULL,
   "body"       text                     NOT NULL DEFAULT ''::text,
   "created_at" timestamp with time zone NOT NULL DEFAULT now(),
-  CONSTRAINT "posts_pkey" PRIMARY KEY (id)
+  CONSTRAINT "posts_pkey" PRIMARY KEY (id),
+  "author_id"  uuid                     NOT NULL DEFAULT auth.uid()
 );
 
 ALTER TABLE "public"."posts"
@@ -37,11 +37,6 @@ $function$;
 ALTER TABLE "public"."profiles"
   ADD CONSTRAINT "profiles_id_fkey" FOREIGN KEY (id) REFERENCES auth.users(id) ON DELETE CASCADE;
 
-ALTER TABLE "public"."posts"
-  ADD CONSTRAINT "posts_author_id_fkey" FOREIGN KEY (author_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
-
-CREATE INDEX posts_author_id_idx ON public.posts USING btree (author_id);
-
 CREATE TRIGGER on_auth_user_created
   AFTER INSERT ON auth.users
   FOR EACH ROW
@@ -51,22 +46,6 @@ CREATE POLICY "Allow everyone to read posts" ON "public"."posts"
   FOR SELECT
   TO "anon", "authenticated"
   USING (true);
-
-CREATE POLICY "Allow users to create their own posts" ON "public"."posts"
-  FOR INSERT
-  TO "authenticated"
-  WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
-
-CREATE POLICY "Allow users to delete their own posts" ON "public"."posts"
-  FOR DELETE
-  TO "authenticated"
-  USING ((( SELECT auth.uid() AS uid) = author_id));
-
-CREATE POLICY "Allow users to update their own posts" ON "public"."posts"
-  FOR UPDATE
-  TO "authenticated"
-  USING ((( SELECT auth.uid() AS uid) = author_id))
-  WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
 
 CREATE POLICY "Allow everyone to read profiles" ON "public"."profiles"
   FOR SELECT
@@ -118,3 +97,24 @@ REVOKE ALL ON TABLE "public"."profiles" FROM "postgres";
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."profiles" TO "postgres";
 
 GRANT DELETE, INSERT, MAINTAIN, REFERENCES, SELECT, TRIGGER, TRUNCATE, UPDATE ON TABLE "public"."profiles" TO "service_role";
+
+ALTER TABLE "public"."posts"
+  ADD CONSTRAINT "posts_author_id_fkey" FOREIGN KEY (author_id) REFERENCES public.profiles(id) ON DELETE CASCADE;
+
+CREATE INDEX posts_author_id_idx ON public.posts USING btree (author_id);
+
+CREATE POLICY "Allow users to create their own posts" ON "public"."posts"
+  FOR INSERT
+  TO "authenticated"
+  WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
+
+CREATE POLICY "Allow users to delete their own posts" ON "public"."posts"
+  FOR DELETE
+  TO "authenticated"
+  USING ((( SELECT auth.uid() AS uid) = author_id));
+
+CREATE POLICY "Allow users to update their own posts" ON "public"."posts"
+  FOR UPDATE
+  TO "authenticated"
+  USING ((( SELECT auth.uid() AS uid) = author_id))
+  WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
