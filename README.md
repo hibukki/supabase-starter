@@ -10,7 +10,7 @@ Each worktree gets its own [local stack](https://supabase.com/docs/guides/local-
 
 ## Schema changes
 
-Edit `supabase/schemas/`, then generate and apply a migration ([declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
+Edit the schema, then generate and apply a migration ([declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
 
 ```sh
 supabase db schema declarative sync -f <change_name> --apply
