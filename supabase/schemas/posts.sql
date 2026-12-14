@@ -11,15 +11,10 @@ create index posts_author_id_idx on public.posts (author_id);
 
 alter table public.posts enable row level security;
 
-create policy "Allow everyone to read published posts"
+create policy "Allow reading published posts, and authors their own drafts"
   on public.posts for select
   to anon, authenticated
-  using (published);
-
-create policy "Allow users to read their own drafts"
-  on public.posts for select
-  to authenticated
-  using ((select auth.uid()) = author_id);
+  using (published or (select auth.uid()) = author_id);
 
 create policy "Allow users to create their own posts"
   on public.posts for insert
