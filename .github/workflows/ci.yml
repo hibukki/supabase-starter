@@ -27,3 +27,16 @@ jobs:
         run: |
           npm run gen:types
           git diff --ignore-space-at-eol --exit-code src/database.types.ts
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # https://github.com/actions/setup-node#usage
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      # tsc -b && vite build: typecheck + build
+      - run: npm run build
