@@ -1,0 +1,24 @@
+# https://supabase.com/docs/guides/deployment/ci/testing
+name: CI
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+jobs:
+  database:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: supabase/setup-cli@v3
+        with:
+          # pinned: https://github.com/supabase/setup-cli#readme
+          version: 3.6.0
+      # https://supabase.com/docs/guides/deployment/managing-environments (--strict-coverage)
+      - name: supabase/schemas/ and supabase/migrations/ agree
+        run: supabase db schema declarative sync --exit-code --strict-coverage
+      - run: supabase db start
+      # https://supabase.com/docs/guides/observability/advisors
+      - run: supabase issues --fail-on warning
+      - run: supabase test db
