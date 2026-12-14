@@ -16,3 +16,7 @@ Tiny. The title says what changed and what it's inspired by, so divergence from 
 - `+CI: generated types up to date (reciprocalapp)`
 - `+seed.sql (supabase docs default)`
 - `diverge from ONEARMY: numbered schema files, because <reason>`
+
+## Local stack
+
+Experimental per-worktree stack ([docs](https://supabase.com/docs/guides/local-development/running-multiple-local-projects)): each worktree+branch gets its own DB on random ports. A stack is tied to the branch: `supabase stack destroy` before removing a worktree or switching branches, else it keeps running.
