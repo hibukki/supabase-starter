@@ -16,4 +16,5 @@ jobs:
       - name: supabase/schemas/ and supabase/migrations/ agree
         run: supabase db schema declarative sync --exit-code --strict-coverage
       - run: supabase db start
+      - run: supabase issues --fail-on warning
       - run: supabase test db
