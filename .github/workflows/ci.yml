@@ -22,3 +22,8 @@ jobs:
       # https://supabase.com/docs/guides/observability/advisors
       - run: supabase issues --fail-on warning
       - run: supabase test db
+      # https://supabase.com/docs/guides/deployment/ci/generating-types
+      - name: src/database.types.ts matches the schema
+        run: |
+          npm run gen:types
+          git diff --ignore-space-at-eol --exit-code src/database.types.ts
