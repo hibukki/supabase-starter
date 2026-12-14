@@ -47,33 +47,33 @@ CREATE TRIGGER on_auth_user_created
   FOR EACH ROW
   EXECUTE FUNCTION public.create_profile_for_new_user();
 
-CREATE POLICY "Posts are readable by everyone" ON "public"."posts"
+CREATE POLICY "Allow everyone to read posts" ON "public"."posts"
   FOR SELECT
   TO "anon", "authenticated"
   USING (true);
 
-CREATE POLICY "Users create their own posts" ON "public"."posts"
+CREATE POLICY "Allow users to create their own posts" ON "public"."posts"
   FOR INSERT
   TO "authenticated"
   WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
 
-CREATE POLICY "Users delete their own posts" ON "public"."posts"
+CREATE POLICY "Allow users to delete their own posts" ON "public"."posts"
   FOR DELETE
   TO "authenticated"
   USING ((( SELECT auth.uid() AS uid) = author_id));
 
-CREATE POLICY "Users update their own posts" ON "public"."posts"
+CREATE POLICY "Allow users to update their own posts" ON "public"."posts"
   FOR UPDATE
   TO "authenticated"
   USING ((( SELECT auth.uid() AS uid) = author_id))
   WITH CHECK ((( SELECT auth.uid() AS uid) = author_id));
 
-CREATE POLICY "Profiles are readable by everyone" ON "public"."profiles"
+CREATE POLICY "Allow everyone to read profiles" ON "public"."profiles"
   FOR SELECT
   TO "anon", "authenticated"
   USING (true);
 
-CREATE POLICY "Users update their own profile" ON "public"."profiles"
+CREATE POLICY "Allow users to update their own profile" ON "public"."profiles"
   FOR UPDATE
   TO "authenticated"
   USING ((( SELECT auth.uid() AS uid) = id))

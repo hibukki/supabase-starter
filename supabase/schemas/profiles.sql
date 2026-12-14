@@ -6,12 +6,12 @@ create table public.profiles (
 
 alter table public.profiles enable row level security;
 
-create policy "Profiles are readable by everyone"
+create policy "Allow everyone to read profiles"
   on public.profiles for select
   to anon, authenticated
   using (true);
 
-create policy "Users update their own profile"
+create policy "Allow users to update their own profile"
   on public.profiles for update
   to authenticated
   using ((select auth.uid()) = id)
