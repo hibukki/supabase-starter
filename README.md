@@ -2,6 +2,8 @@
 
 ## Dev env
 
+Local dev ([Supabase local development guide](https://supabase.com/docs/guides/local-development)):
+
 ```sh
 pnpm install
 pnpm supabase start
