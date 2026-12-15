@@ -1,4 +1,4 @@
-# checks per https://supabase.com/docs/guides/deployment/managing-environments
+# schema- and types-drift checks per https://supabase.com/docs/guides/deployment/managing-environments
 name: CI
 
 on:
