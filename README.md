@@ -33,7 +33,7 @@ To change a migration that isn't on `main` yet, regenerate it:
 ```sh
 rm supabase/migrations/<timestamp>_<change_name>.sql
 pnpm supabase db schema declarative sync -f <change_name> --no-apply
-pnpm supabase db reset
+pnpm db:reset
 pnpm gen:types
 ```
 

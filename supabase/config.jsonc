@@ -9,6 +9,9 @@
   "db": {
     // must match prod's Postgres major version
     "major_version": 17,
+    "seed": {
+      "enabled": false,
+    },
   },
   "storage": {
     "vector": {
