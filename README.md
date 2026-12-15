@@ -33,4 +33,13 @@ pnpm supabase test db
 
 Pushes to `main` run CI, then push `supabase/config.jsonc` and migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
 
-Setup: a GitHub environment `production`, limited to `main`, with secrets `SUPABASE_ACCESS_TOKEN` ([scoped](https://supabase.com/docs/guides/platform/personal-access-tokens) to the project: read-write on Project Settings and Auth Config; read on API Keys, API Key Secrets, Database, Database Config, Connection Pooling, Storage Config, Realtime Config, Data API Config, Add-ons, Network Restrictions, SSL Enforcement. Project Settings read-write also allows pausing or deleting the project, but `config push` needs it), `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. The Supabase GitHub integration's "Deploy to production" stays off, so only CI changes prod's config and schema.
+Setup: a GitHub environment `production`, limited to `main`, with secrets:
+
+- `SUPABASE_ACCESS_TOKEN`, [scoped](https://supabase.com/docs/guides/platform/personal-access-tokens) to the project:
+  - read-write: Project Settings (broad, it can delete the project, but updating auth config requires it), Auth Config
+  - read: API Keys, API Key Secrets, Database, Database Config, Connection Pooling, Storage Config, Realtime Config, Data API Config, Add-ons, Network Restrictions, SSL Enforcement
+- `SUPABASE_DB_PASSWORD`
+- `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template)
+- `CLOUDFLARE_ACCOUNT_ID`
+
+The Supabase GitHub integration's "Deploy to production" stays off, so only CI changes prod's config and schema.
