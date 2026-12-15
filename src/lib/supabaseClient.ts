@@ -1,8 +1,8 @@
 // client setup per https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
-import { createClient } from '@supabase/supabase-js'
-import type { Database } from '../database.types'
+import { createClient } from "@supabase/supabase-js";
+import type { Database } from "../database.types";
 
-const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
-const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
+const supabaseUrl = import.meta.env.VITE_SUPABASE_URL;
+const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY;
 
-export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey)
+export const supabase = createClient<Database>(supabaseUrl, supabasePublishableKey);

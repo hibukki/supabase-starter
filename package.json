@@ -1,7 +1,7 @@
 {
   "name": "supabase-starter",
-  "private": true,
   "version": "0.0.0",
+  "private": true,
   "type": "module",
   "scripts": {
     "dev": "supabase status --env --output-format text --override-name API_URL=VITE_SUPABASE_URL,PUBLISHABLE_KEY=VITE_SUPABASE_PUBLISHABLE_KEY > .env.development.local && vite",
