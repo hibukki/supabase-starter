@@ -1,23 +1,22 @@
 -- https://supabase.com/docs/guides/database/postgres/testing-row-level-security
 begin;
+create extension "basejump-supabase_test_helpers";
 select plan(10);
 
-insert into auth.users (id, email)
-values
-  ('11111111-1111-1111-1111-111111111111', 'owner@example.com'),
-  ('22222222-2222-2222-2222-222222222222', 'stranger@example.com');
+select tests.create_supabase_user('owner');
+select tests.create_supabase_user('stranger');
 
 select results_eq(
   $$select count(*) from profiles
-    where id in ('11111111-1111-1111-1111-111111111111', '22222222-2222-2222-2222-222222222222')$$,
+    where id in (tests.get_supabase_uid('owner'), tests.get_supabase_uid('stranger'))$$,
   array[2::bigint],
   'signing up creates a profile'
 );
 
-set local role anon;
+select tests.clear_authentication();
 select results_eq(
-  $$select id from profiles where id = '11111111-1111-1111-1111-111111111111'$$,
-  array['11111111-1111-1111-1111-111111111111'::uuid],
+  $$select id from profiles where id = tests.get_supabase_uid('owner')$$,
+  array[tests.get_supabase_uid('owner')],
   'anon reads profiles'
 );
 select throws_ok(
@@ -27,16 +26,13 @@ select throws_ok(
   'anon cannot update profiles'
 );
 
-set local role authenticated;
-set local request.jwt.claim.sub = '22222222-2222-2222-2222-222222222222';
+select tests.authenticate_as('stranger');
 select is_empty(
-  $$update profiles set display_name = 'Hacked'
-    where id = '11111111-1111-1111-1111-111111111111'
-    returning 1$$,
+  $$update profiles set display_name = 'Hacked' where id = tests.get_supabase_uid('owner') returning 1$$,
   'a stranger updates none of the owner''s profile'
 );
 select throws_ok(
-  $$delete from profiles where id = '11111111-1111-1111-1111-111111111111'$$,
+  $$delete from profiles where id = tests.get_supabase_uid('owner')$$,
   '42501',
   'permission denied for table profiles',
   'users cannot delete profiles'
@@ -54,22 +50,19 @@ select throws_ok(
   'users cannot call the signup trigger function'
 );
 
-set local request.jwt.claim.sub = '11111111-1111-1111-1111-111111111111';
+select tests.authenticate_as('owner');
 select results_eq(
-  $$select display_name from profiles where id = '11111111-1111-1111-1111-111111111111'$$,
+  $$select display_name from profiles where id = tests.get_supabase_uid('owner')$$,
   array[''],
   'the stranger''s update left the owner''s profile intact'
 );
 select results_eq(
-  $$update profiles set display_name = 'Owner'
-    where id = '11111111-1111-1111-1111-111111111111'
-    returning display_name$$,
+  $$update profiles set display_name = 'Owner' where id = tests.get_supabase_uid('owner') returning display_name$$,
   array['Owner'],
   'the owner updates their own display name'
 );
 select throws_ok(
-  $$update profiles set created_at = '2000-01-01'
-    where id = '11111111-1111-1111-1111-111111111111'$$,
+  $$update profiles set created_at = '2000-01-01' where id = tests.get_supabase_uid('owner')$$,
   '42501',
   'permission denied for table profiles',
   'the owner cannot change created_at'
