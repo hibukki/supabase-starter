@@ -35,6 +35,8 @@ To change a migration that isn't on `main` yet, delete it, then run the above:
 rm supabase/migrations/<timestamp>_<change_name>.sql
 ```
 
+Storage buckets are declared in `supabase/config.jsonc` (`storage.buckets`), `pnpm db:reset` creates them locally ([sync storage buckets](https://supabase.com/docs/guides/local-development/database-migrations#sync-storage-buckets)).
+
 ### Tests
 
 RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security), with [test helpers](https://supabase.com/docs/guides/local-development/testing/pgtap-extended) fetched from database.dev, so it needs internet):
@@ -53,7 +55,7 @@ pnpm check
 
 ## Deploy
 
-Pushes to `main` run CI, then push `supabase/config.jsonc` and migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
+Pushes to `main` run CI, then push `supabase/config.jsonc`, its Storage buckets and migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
 
 Setup: a GitHub environment `production`, limited to `main`, with secrets:
 
