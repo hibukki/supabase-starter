@@ -1,3 +1,4 @@
 allowBuilds:
+  deno: false
   esbuild: false
   workerd: false

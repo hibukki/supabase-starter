@@ -13,8 +13,9 @@
     "db:seed": "node scripts/seed-dev.ts",
     "db:reset": "supabase db reset && pnpm db:seed",
     "gen:types": "supabase gen types > src/database.types.ts && oxfmt src/database.types.ts",
-    "check": "pnpm check:frontend && pnpm check:database",
+    "check": "pnpm check:frontend && pnpm check:functions && pnpm check:database",
     "check:frontend": "pnpm fmt:check && pnpm lint && pnpm build",
+    "check:functions": "cd supabase/functions && deno check --frozen && deno test --frozen --allow-env",
     "check:database": "supabase db start && supabase db schema declarative sync --exit-code --strict-coverage && pnpm check:db-types && supabase issues --fail-on warning && supabase test db",
     "check:db-types": "supabase gen types | oxfmt --stdin-filepath src/database.types.ts | diff -u src/database.types.ts -"
   },
@@ -29,6 +30,7 @@
     "@types/react": "^19.3.0",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.0",
+    "deno": "2.9.9",
     "oxfmt": "0.82.0",
     "oxlint": "^1.94.0",
     "supabase": "3.6.0",
