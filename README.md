@@ -4,6 +4,8 @@
 
 ```sh
 supabase start  # docker/native runtime: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes
+pnpm install
+pnpm dev  # https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
 ```
 
 Each worktree gets its own [local stack](https://supabase.com/docs/guides/local-development/running-multiple-local-projects), tied to the git branch: run `supabase stack destroy` before removing a worktree or switching branches.
@@ -14,6 +16,7 @@ Edit the schema, then generate and apply a migration ([declarative schemas](http
 
 ```sh
 supabase db schema declarative sync -f <change_name> --apply
+pnpm gen:types  # https://supabase.com/docs/guides/api/rest/generating-types
 ```
 
 ### Tests
