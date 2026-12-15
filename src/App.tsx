@@ -78,14 +78,19 @@ export default function App() {
       )}
       {claims && <MyDrafts key={claims.sub} userId={claims.sub} />}
       <h2>Published</h2>
-      {publishedPosts.error && <p role="alert">{publishedPosts.error.message}</p>}
-      <ul>
-        {publishedPosts.data?.map((post) => (
-          <li key={post.id}>
-            <strong>{post.title}</strong> {post.body}
-          </li>
-        ))}
-      </ul>
+      {publishedPosts.isPending ? (
+        <p>Loading…</p>
+      ) : publishedPosts.isError ? (
+        <p role="alert">{publishedPosts.error.message}</p>
+      ) : (
+        <ul>
+          {publishedPosts.data.map((post) => (
+            <li key={post.id}>
+              <strong>{post.title}</strong> {post.body}
+            </li>
+          ))}
+        </ul>
+      )}
     </main>
   );
 }
@@ -152,12 +157,17 @@ function MyDrafts({ userId }: { userId: string }) {
     <>
       <NewDraftForm />
       <h2>My drafts</h2>
-      {drafts.error && <p role="alert">{drafts.error.message}</p>}
-      <ul>
-        {drafts.data?.map((draft) => (
-          <DraftItem key={draft.id} draft={draft} />
-        ))}
-      </ul>
+      {drafts.isPending ? (
+        <p>Loading…</p>
+      ) : drafts.isError ? (
+        <p role="alert">{drafts.error.message}</p>
+      ) : (
+        <ul>
+          {drafts.data.map((draft) => (
+            <DraftItem key={draft.id} draft={draft} />
+          ))}
+        </ul>
+      )}
     </>
   );
 }
@@ -196,10 +206,10 @@ function NewDraftForm() {
     mutationFn: async (draft: Pick<TablesInsert<"posts">, "title" | "body">) => {
       await supabase.from("posts").insert(draft).throwOnError();
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: postsQueries.all });
       setTitle("");
       setBody("");
-      return queryClient.invalidateQueries({ queryKey: postsQueries.all });
     },
   });
 
