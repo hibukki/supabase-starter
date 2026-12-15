@@ -3,11 +3,10 @@ import { supabase } from './lib/supabaseClient'
 
 type Post = { id: number; title: string; body: string }
 
-export default function App() {
+export default function App() { // https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
   const [posts, setPosts] = useState<Post[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  // https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
   useEffect(() => {
     getPublishedPosts()
   }, [])
@@ -17,7 +16,6 @@ export default function App() {
       .from('posts')
       .select('id, title, body')
       .eq('published', true)
-      .order('created_at', { ascending: false })
     if (error) {
       setErrorMessage(error.message)
       return
