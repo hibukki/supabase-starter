@@ -39,7 +39,7 @@ pnpm gen:types
 
 ### Tests
 
-RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)):
+RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security), with [test helpers](https://supabase.com/docs/guides/local-development/testing/pgtap-extended) fetched from database.dev, so it needs internet):
 
 ```sh
 pnpm supabase test db
