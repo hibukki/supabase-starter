@@ -28,7 +28,9 @@ CLAUDE_CODE_REMOTE=true
  1 CONNECT eu.i.posthog.com:443   # CLI telemetry, refused by the proxy; harmless
 ```
 
-Both GitHub hosts are on the default allowlist, and `pkg-containers.githubusercontent.com` was never contacted. That makes Default very likely fine, but I couldn't run it there, so this is inferred, not tested.
+Both GitHub hosts are on the default allowlist, and `pkg-containers.githubusercontent.com` was never contacted.
+
+**Update (tested):** I then removed `pkg-containers.githubusercontent.com` from the env, so the allowlist is exactly the defaults (the proxy now refuses that host). On that allowlist, a cold `stack install --runtime native --frozen` downloaded all 12 archives in 8.4 s. A fresh slim `supabase start` came up native in 2.8 s, `test db` passed, and `destroy` worked. This is the Default allowlist in practice, though not the Default env itself.
 
 ## 1. Sandbox detection: does not fire (bug)
 
@@ -146,7 +148,7 @@ It's still broken on today's image, the same as probe #1. The hard nofile limit 
 |---|---|---|
 | `SUPABASE_NATIVE_POSTGRES_USER=ubuntu` | **Yes** | The CLI's own documented setting, needed because of the `IS_SANDBOX=1` vs `"yes"` detection bug |
 | Hand-started `dockerd` | No | Used only for the step-7 experiment |
-| Extra allowlist host | No (inferred) | Native downloads use only github.com + release-assets.githubusercontent.com |
+| Extra allowlist host | No (tested on default-only allowlist) | Native downloads use only github.com + release-assets.githubusercontent.com |
 
 ## Opinion
 
@@ -156,4 +158,13 @@ Suggested next steps:
 1. Add `SUPABASE_NATIVE_POSTGRES_USER=ubuntu` to the cloud env's variables. Also file the `IS_SANDBOX` detection bug upstream, so that variable can eventually go away.
 2. Replace the env's setup script (currently dockerd plus an image pre-pull) with: install the CLI `.deb`, then `supabase stack install --runtime native --frozen` (about 10 s total, so even running it per session would be fine). The `pkg-containers.githubusercontent.com` allowlist entry can then be dropped.
 3. Decide on `--runtime native` vs `auto` in README. My preference: README keeps plain `supabase start` (laptops use Docker if present), and in cloud it resolves to native because dockerd isn't running. If we want strict one-way, write `--runtime native` everywhere; the lock pins native archives for linux-amd64, linux-arm64 and darwin-arm64.
-4. Re-run this probe on the Default env once its network settings are re-saved in Settings → Environments, to turn "inferred" into "tested".
+4. ~~Re-run on a default allowlist~~ Done in this session (see Environment).
+
+## Env change applied (after the probe)
+
+The `supabase-starter` cloud env now has:
+- `SUPABASE_NATIVE_POSTGRES_USER=ubuntu` as an env var (takes effect in new or resumed sessions)
+- no custom allowed hosts (`pkg-containers.githubusercontent.com` removed)
+- a setup script that installs the CLI `.deb`, then runs `supabase stack install --runtime native --frozen`. It ran in 9.8 s cold here, from the checkout's parent dir, with exit 0. It's unproven until a fresh container is built.
+
+Consequence: the Docker path (`--runtime docker`) can no longer pull images in this env. That's intended.
