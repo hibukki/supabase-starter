@@ -10,7 +10,7 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "preview": "vite preview",
-    "gen:types": "supabase gen types > src/database.types.ts"
+    "gen:types": "supabase gen types > src/database.types.ts && oxfmt src/database.types.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
