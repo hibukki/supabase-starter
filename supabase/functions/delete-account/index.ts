@@ -17,8 +17,8 @@ export default {
 };
 
 // per https://supabase.com/docs/guides/storage/management/delete-objects (at most 1000 per remove)
-async function removeOwnAvatars(supabase: SupabaseContext["supabase"], userId: string) {
-  const avatars = supabase.storage.from("avatars");
+async function removeOwnAvatars(callerSupabase: SupabaseContext["supabase"], userId: string) {
+  const avatars = callerSupabase.storage.from("avatars");
   for (;;) {
     const { data: listed, error: listError } = await avatars.list(userId, { limit: 1000 });
     if (listError) throw listError;
