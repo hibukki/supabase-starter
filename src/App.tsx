@@ -6,14 +6,36 @@ import { supabase } from './lib/supabaseClient'
 
 export default function App() { // https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
   const [posts, setPosts] = useState<Tables<'posts'>[]>([])
+  const [postsReloadCount, setPostsReloadCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [claims, setClaims] = useState<JwtPayload | null>(null)
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null)
   const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    getPublishedPosts()
-  }, [])
+    let ignore = false // https://react.dev/learn/synchronizing-with-effects#fetching-data
+    supabase
+      .from('posts')
+      .select()
+      .eq('published', true)
+      .order('created_at', { ascending: false })
+      .then(({ data, error }) => {
+        if (ignore) return
+        if (error) {
+          setErrorMessage(error.message)
+          return
+        }
+        setErrorMessage(null)
+        setPosts(data)
+      })
+    return () => {
+      ignore = true
+    }
+  }, [postsReloadCount])
+
+  function reloadPublishedPosts() {
+    setPostsReloadCount((count) => count + 1)
+  }
 
   // https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
@@ -36,20 +58,6 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
     setSignOutErrorMessage(error?.message ?? null)
   }
 
-  async function getPublishedPosts() {
-    const { data, error } = await supabase
-      .from('posts')
-      .select()
-      .eq('published', true)
-      .order('created_at', { ascending: false })
-    if (error) {
-      setErrorMessage(error.message)
-      return
-    }
-    setErrorMessage(null)
-    setPosts(data)
-  }
-
   return (
     <main>
       <h1>supabase-starter</h1>
@@ -62,7 +70,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
       ) : (
         <AuthForm />
       )}
-      {claims && <MyDrafts key={claims.sub} userId={claims.sub} onPublished={getPublishedPosts} />}
+      {claims && <MyDrafts key={claims.sub} userId={claims.sub} onPublished={reloadPublishedPosts} />}
       <h2>Published</h2>
       {errorMessage && <p role="alert">{errorMessage}</p>}
       <ul>
@@ -131,28 +139,36 @@ function AuthButtons({ signUp }: { signUp: () => Promise<void> }) { // https://r
   )
 }
 
-function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => Promise<void> }) {
+function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => void }) {
   const [drafts, setDrafts] = useState<Tables<'posts'>[]>([])
+  const [draftsReloadCount, setDraftsReloadCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function getMyDrafts() {
-    const { data, error } = await supabase
+  useEffect(() => {
+    let ignore = false // https://react.dev/learn/synchronizing-with-effects#fetching-data
+    supabase
       .from('posts')
       .select()
       .eq('author_id', userId)
       .eq('published', false)
       .order('created_at', { ascending: false })
-    if (error) {
-      setErrorMessage(error.message)
-      return
+      .then(({ data, error }) => {
+        if (ignore) return
+        if (error) {
+          setErrorMessage(error.message)
+          return
+        }
+        setErrorMessage(null)
+        setDrafts(data)
+      })
+    return () => {
+      ignore = true
     }
-    setErrorMessage(null)
-    setDrafts(data)
-  }
+  }, [userId, draftsReloadCount])
 
-  useEffect(() => {
-    getMyDrafts()
-  }, [])
+  function reloadMyDrafts() {
+    setDraftsReloadCount((count) => count + 1)
+  }
 
   async function publish(postId: number) {
     const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId).select().single()
@@ -160,12 +176,13 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
       setErrorMessage(error.message)
       return
     }
-    await Promise.all([getMyDrafts(), onPublished()])
+    reloadMyDrafts()
+    onPublished()
   }
 
   return (
     <>
-      <NewDraftForm onCreated={getMyDrafts} />
+      <NewDraftForm onCreated={reloadMyDrafts} />
       <h2>My drafts</h2>
       {errorMessage && <p role="alert">{errorMessage}</p>}
       <ul>
@@ -181,7 +198,7 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
   )
 }
 
-function NewDraftForm({ onCreated }: { onCreated: () => Promise<void> }) {
+function NewDraftForm({ onCreated }: { onCreated: () => void }) {
   const [title, setTitle] = useState('')
   const [body, setBody] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -195,7 +212,7 @@ function NewDraftForm({ onCreated }: { onCreated: () => Promise<void> }) {
     setErrorMessage(null)
     setTitle('')
     setBody('')
-    await onCreated()
+    onCreated()
   }
 
   return (
