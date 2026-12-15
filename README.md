@@ -21,7 +21,7 @@ pnpm supabase status
 
 ### Schema changes
 
-Edit the schema, then generate a migration and rebuild the local DB ([daily workflow](https://supabase.com/docs/guides/local-development/cli-workflows#making-schema-changes), [declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
+Edit the schema, then generate a migration and rebuild the local DB ([declarative schemas daily workflow](https://supabase.com/docs/guides/local-development/cli-workflows#making-schema-changes)):
 
 ```sh
 pnpm supabase db schema declarative sync -f <change_name> --no-apply
