@@ -39,10 +39,23 @@ jobs:
           require-lockfile: true
       - run: pnpm check:frontend
 
+  functions:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+      - run: pnpm check:functions
+
   # own CD pipeline, per https://supabase.com/docs/guides/deployment/managing-environments
   deploy-supabase:
     if: github.event_name == 'push'
-    needs: [database, frontend]
+    needs: [database, frontend, functions]
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: production
@@ -60,6 +73,8 @@ jobs:
       # buckets from config.jsonc, per https://supabase.com/docs/guides/local-development/database-migrations#sync-storage-buckets
       - run: supabase seed buckets --yes --remote=$SUPABASE_PROJECT_REF
       - run: supabase db push --yes --remote=$SUPABASE_PROJECT_REF
+      # per https://supabase.com/docs/guides/functions/deploy#github-actions, --prune per https://supabase.com/docs/reference/cli/supabase-functions-deploy
+      - run: supabase functions deploy --prune --yes --remote=$SUPABASE_PROJECT_REF
 
   # Per https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/
   deploy-frontend:

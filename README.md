@@ -37,6 +37,16 @@ rm supabase/migrations/<timestamp>_<change_name>.sql
 
 Storage buckets are declared in `supabase/config.jsonc` (`storage.buckets`), `pnpm db:reset` creates them locally ([sync storage buckets](https://supabase.com/docs/guides/local-development/database-migrations#sync-storage-buckets)).
 
+### Edge Functions
+
+`pnpm dev` serves `supabase/functions/<name>/index.ts` and reloads it on save ([Edge Functions dev environment](https://supabase.com/docs/guides/functions/development-environment)). Pin each function's `deno.json` imports to exact versions ([npm security](https://supabase.com/docs/guides/security/npm-security#edge-functions-specifics)).
+
+Tests ([Deno, fetch mocked](https://supabase.com/docs/guides/functions/unit-test)) and type checks:
+
+```sh
+pnpm check:functions
+```
+
 ### Tests
 
 RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security), with [test helpers](https://supabase.com/docs/guides/local-development/testing/pgtap-extended) fetched from database.dev, so it needs internet):
@@ -55,12 +65,12 @@ pnpm check
 
 ## Deploy
 
-Pushes to `main` run CI, then push `supabase/config.jsonc`, its Storage buckets and migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
+Pushes to `main` run CI, then push `supabase/config.jsonc`, its Storage buckets, migrations and Edge Functions to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations and Edge Functions backward-compatible: open tabs still run the previous frontend.
 
 Setup: a GitHub environment `production`, limited to `main`, with secrets:
 
 - `SUPABASE_ACCESS_TOKEN`, [scoped](https://supabase.com/docs/guides/platform/personal-access-tokens) to the project:
-  - read-write: Project Settings (broad, it can delete the project, but updating auth config requires it), Auth Config
+  - read-write: Project Settings (broad, it can delete the project, but updating auth config requires it), Auth Config, Edge Functions
   - read: API Keys, API Key Secrets, Database, Database Config, Connection Pooling, Storage Config, Realtime Config, Data API Config, Add-ons, Network Restrictions, SSL Enforcement
 - `SUPABASE_DB_PASSWORD`
 - `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template)
