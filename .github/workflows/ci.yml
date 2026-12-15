@@ -22,6 +22,14 @@ jobs:
       # https://supabase.com/docs/guides/observability/advisors
       - run: supabase issues --fail-on warning
       - run: supabase test db
+      - uses: pnpm/setup@v3
+        with:
+          install: false
+      # https://supabase.com/docs/guides/deployment/ci/generating-types
+      - name: src/database.types.ts matches the schema
+        run: |
+          pnpm gen:types
+          git diff --exit-code src/database.types.ts
 
   frontend:
     runs-on: ubuntu-latest
