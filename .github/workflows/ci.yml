@@ -49,6 +49,6 @@ jobs:
       - name: Assert the code is formatted
         run: pnpm fmt:check
       - name: Assert no lint warnings
-        run: pnpm lint
+        run: pnpm lint --deny-warnings
       - name: Assert the frontend builds
         run: pnpm build
