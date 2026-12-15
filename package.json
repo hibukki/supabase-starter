@@ -4,12 +4,13 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "vite",
+    "dev": "supabase status --env --output-format text --override-name API_URL=VITE_SUPABASE_URL --override-name PUBLISHABLE_KEY=VITE_SUPABASE_PUBLISHABLE_KEY > .env.development.local && vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "react": "^19.3.1",
     "react-dom": "^19.3.1"
   },
