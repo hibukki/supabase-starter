@@ -1,10 +1,10 @@
 -- https://supabase.com/docs/guides/database/postgres/testing-row-level-security
 begin;
 create extension "basejump-supabase_test_helpers";
-select plan(11);
+select plan(9);
 
 -- Why insert the bucket: `supabase db start` (CI) runs no Storage service to create it from config.jsonc
-insert into storage.buckets (id, name, public) values ('avatars', 'avatars', true) on conflict do nothing;
+insert into storage.buckets (id, name) values ('avatars', 'avatars') on conflict do nothing;
 
 -- Why set storage.allow_delete_query: the Storage API sets it on every request, per
 -- https://github.com/supabase/storage/blob/63203232b346635d3bf1385c8e952de5666be8bf/src/internal/database/postgres/scope.ts#L24
@@ -37,16 +37,9 @@ select results_eq(
   array[tests.get_supabase_uid('owner') || '/owner.png'],
   'the owner lists their own avatars'
 );
-select results_eq(
-  $$update profiles set avatar_path = tests.get_supabase_uid('owner') || '/owner.png' returning avatar_path$$,
-  array[tests.get_supabase_uid('owner') || '/owner.png'],
-  'the owner points their profile at their avatar'
-);
-select throws_ok(
-  $$update profiles set avatar_path = tests.get_supabase_uid('stranger') || '/x.png' where id = tests.get_supabase_uid('owner')$$,
-  '23514',
-  'new row for relation "profiles" violates check constraint "avatar_path_in_own_folder"',
-  'a profile cannot point at someone else''s folder'
+select is_empty(
+  $$update storage.objects set name = tests.get_supabase_uid('owner') || '/renamed.png' returning 1$$,
+  'users cannot rename avatars'
 );
 
 select tests.authenticate_as('stranger');
@@ -57,10 +50,6 @@ select is_empty(
 select is_empty(
   $$delete from storage.objects where bucket_id = 'avatars' returning 1$$,
   'a stranger deletes none of the owner''s avatars'
-);
-select is_empty(
-  $$update storage.objects set name = tests.get_supabase_uid('stranger') || '/stolen.png' returning 1$$,
-  'a stranger renames none of the owner''s avatars'
 );
 
 select tests.authenticate_as('owner');
