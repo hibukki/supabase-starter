@@ -74,14 +74,16 @@ export default function App() {
     <main>
       <h1>supabase-starter</h1>
       {authErrorMessage && <p role="alert">{authErrorMessage}</p>}
-      {signOut.error && <p role="alert">{signOut.error.message}</p>}
       {claims ? (
-        <p>
-          Signed in as {claims.email}{" "}
-          <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>
-            Sign out
-          </button>
-        </p>
+        <>
+          <p>
+            Signed in as {claims.email}{" "}
+            <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+              Sign out
+            </button>
+          </p>
+          {signOut.error && <p role="alert">{signOut.error.message}</p>}
+        </>
       ) : (
         <AuthForm />
       )}
