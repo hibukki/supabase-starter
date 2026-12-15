@@ -21,20 +21,18 @@ pnpm supabase status
 
 ### Schema changes
 
-Edit the schema, then generate and apply a migration ([declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
+Edit the schema, then generate a migration and rebuild the local DB ([daily workflow](https://supabase.com/docs/guides/local-development/cli-workflows#making-schema-changes), [declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
 
 ```sh
-pnpm supabase db schema declarative sync -f <change_name> --apply
-pnpm gen:types
-```
-
-To change a migration that isn't on `main` yet, regenerate it:
-
-```sh
-rm supabase/migrations/<timestamp>_<change_name>.sql
 pnpm supabase db schema declarative sync -f <change_name> --no-apply
 pnpm db:reset
 pnpm gen:types
+```
+
+To change a migration that isn't on `main` yet, delete it, then run the above:
+
+```sh
+rm supabase/migrations/<timestamp>_<change_name>.sql
 ```
 
 ### Tests
