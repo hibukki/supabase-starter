@@ -22,3 +22,15 @@ jobs:
       # https://supabase.com/docs/guides/observability/advisors
       - run: supabase issues --fail-on warning
       - run: supabase test db
+
+  frontend:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      # https://github.com/pnpm/setup
+      - uses: pnpm/setup@v3
+        with:
+          cache: true
+          require-lockfile: true
+      - name: typecheck + build
+        run: pnpm build
