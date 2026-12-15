@@ -85,7 +85,7 @@ export default function App() {
           {signOut.error && <p role="alert">{signOut.error.message}</p>}
         </>
       ) : (
-        <AuthForm />
+        <AuthForms />
       )}
       {claims && <MyDrafts key={claims.sub} userId={claims.sub} />}
       <h2>Published</h2>
@@ -104,30 +104,47 @@ export default function App() {
   );
 }
 
-function AuthForm() {
+// separate forms, per https://www.chromium.org/developers/design-documents/create-amazing-password-forms/
+function AuthForms() {
+  const [view, setView] = useState<"signIn" | "signUp">("signIn");
+
+  return view === "signIn" ? (
+    <>
+      <SignInForm />
+      <p>
+        New here?{" "}
+        <button type="button" onClick={() => setView("signUp")}>
+          Create account
+        </button>
+      </p>
+    </>
+  ) : (
+    <>
+      <SignUpForm />
+      <p>
+        Have an account?{" "}
+        <button type="button" onClick={() => setView("signIn")}>
+          Sign in
+        </button>
+      </p>
+    </>
+  );
+}
+
+function SignInForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const authenticate = useMutation({
-    mutationFn: async ({
-      mode,
-      ...credentials
-    }: {
-      mode: "signIn" | "signUp";
-      email: string;
-      password: string;
-    }) => {
-      const { data, error } =
-        mode === "signIn"
-          ? await supabase.auth.signInWithPassword(credentials)
-          : await supabase.auth.signUp(credentials);
+  const signIn = useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const { error } = await supabase.auth.signInWithPassword(credentials);
       if (error) throw error;
-      return { awaitingEmailConfirmation: data.session === null };
     },
   });
 
   return (
-    <form action={() => authenticate.mutate({ mode: "signIn", email, password })}>
-      <fieldset disabled={authenticate.isPending}>
+    <form action={() => signIn.mutate({ email, password })}>
+      <h2>Sign in</h2>
+      <fieldset disabled={signIn.isPending}>
         <input
           type="email"
           autoComplete="email"
@@ -145,14 +162,47 @@ function AuthForm() {
           required
         />
         <button>Sign in</button>
-        <button formAction={() => authenticate.mutate({ mode: "signUp", email, password })}>
-          Sign up
-        </button>
       </fieldset>
-      {authenticate.error && <p role="alert">{authenticate.error.message}</p>}
-      {authenticate.data?.awaitingEmailConfirmation && (
-        <p>Check your email to confirm your account.</p>
-      )}
+      {signIn.error && <p role="alert">{signIn.error.message}</p>}
+    </form>
+  );
+}
+
+function SignUpForm() {
+  const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const signUp = useMutation({
+    mutationFn: async (credentials: { email: string; password: string }) => {
+      const { data, error } = await supabase.auth.signUp(credentials);
+      if (error) throw error;
+      return { awaitingEmailConfirmation: data.session === null };
+    },
+  });
+
+  return (
+    <form action={() => signUp.mutate({ email, password })}>
+      <h2>Create account</h2>
+      <fieldset disabled={signUp.isPending}>
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          type="password"
+          autoComplete="new-password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button>Create account</button>
+      </fieldset>
+      {signUp.error && <p role="alert">{signUp.error.message}</p>}
+      {signUp.data?.awaitingEmailConfirmation && <p>Check your email to confirm your account.</p>}
     </form>
   );
 }
