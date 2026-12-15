@@ -4,7 +4,7 @@
   "version": "0.0.0",
   "type": "module",
   "scripts": {
-    "dev": "supabase status --env --output-format text --override-name API_URL=VITE_SUPABASE_URL --override-name PUBLISHABLE_KEY=VITE_SUPABASE_PUBLISHABLE_KEY > .env.development.local && vite",
+    "dev": "supabase status --env --output-format text --override-name API_URL=VITE_SUPABASE_URL,PUBLISHABLE_KEY=VITE_SUPABASE_PUBLISHABLE_KEY > .env.development.local && vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
     "preview": "vite preview",
