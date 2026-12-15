@@ -32,5 +32,4 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - name: typecheck + build
-        run: pnpm build
+      - run: pnpm build
