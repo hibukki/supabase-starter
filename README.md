@@ -8,8 +8,13 @@ Local dev ([Supabase local development guide](https://supabase.com/docs/guides/l
 
 ```sh
 pnpm install
-pnpm supabase start
 pnpm dev
+```
+
+Local URLs and keys (Studio, Mailpit, ...):
+
+```sh
+pnpm supabase status
 ```
 
 ### Schema changes
