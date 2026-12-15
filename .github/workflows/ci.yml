@@ -19,9 +19,6 @@ jobs:
       - name: supabase/schemas/ and supabase/migrations/ agree
         run: supabase db schema declarative sync --exit-code --strict-coverage
       - run: supabase db start
-      # https://supabase.com/docs/guides/observability/advisors
-      - run: supabase issues --fail-on warning
-      - run: supabase test db
       - uses: pnpm/setup@v3
         with:
           install: false
@@ -30,6 +27,9 @@ jobs:
         run: |
           pnpm gen:types
           git diff --exit-code src/database.types.ts
+      # https://supabase.com/docs/guides/observability/advisors
+      - run: supabase issues --fail-on warning
+      - run: supabase test db
 
   frontend:
     runs-on: ubuntu-latest

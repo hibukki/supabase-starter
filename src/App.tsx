@@ -113,7 +113,8 @@ function Posts({ userId }: { userId: string | null }) {
   }, [])
 
   async function publish(postId: number) {
-    const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId)
+    // .single(): RLS skips rows silently, so 0 updated rows becomes an error
+    const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId).select().single()
     if (error) {
       setErrorMessage(error.message)
       return
