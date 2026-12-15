@@ -104,13 +104,14 @@ export default function App() {
   );
 }
 
-// separate forms, per https://www.chromium.org/developers/design-documents/create-amazing-password-forms/
+// Why separate sign-in/sign-up forms: https://www.chromium.org/developers/design-documents/create-amazing-password-forms/
 function AuthForms() {
   const [view, setView] = useState<"signIn" | "signUp">("signIn");
+  const [email, setEmail] = useState("");
 
   return view === "signIn" ? (
     <>
-      <SignInForm />
+      <SignInForm email={email} onEmailChange={setEmail} />
       <p>
         New here?{" "}
         <button type="button" onClick={() => setView("signUp")}>
@@ -120,7 +121,7 @@ function AuthForms() {
     </>
   ) : (
     <>
-      <SignUpForm />
+      <SignUpForm email={email} onEmailChange={setEmail} />
       <p>
         Have an account?{" "}
         <button type="button" onClick={() => setView("signIn")}>
@@ -131,8 +132,13 @@ function AuthForms() {
   );
 }
 
-function SignInForm() {
-  const [email, setEmail] = useState("");
+function SignInForm({
+  email,
+  onEmailChange,
+}: {
+  email: string;
+  onEmailChange: (email: string) => void;
+}) {
   const [password, setPassword] = useState("");
   const signIn = useMutation({
     mutationFn: async (credentials: { email: string; password: string }) => {
@@ -145,22 +151,26 @@ function SignInForm() {
     <form action={() => signIn.mutate({ email, password })}>
       <h2>Sign in</h2>
       <fieldset disabled={signIn.isPending}>
-        <input
-          type="email"
-          autoComplete="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          autoComplete="current-password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <label>
+          Email{" "}
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete="current-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
         <button>Sign in</button>
       </fieldset>
       {signIn.error && <p role="alert">{signIn.error.message}</p>}
@@ -168,8 +178,13 @@ function SignInForm() {
   );
 }
 
-function SignUpForm() {
-  const [email, setEmail] = useState("");
+function SignUpForm({
+  email,
+  onEmailChange,
+}: {
+  email: string;
+  onEmailChange: (email: string) => void;
+}) {
   const [password, setPassword] = useState("");
   const signUp = useMutation({
     mutationFn: async (credentials: { email: string; password: string }) => {
@@ -183,22 +198,26 @@ function SignUpForm() {
     <form action={() => signUp.mutate({ email, password })}>
       <h2>Create account</h2>
       <fieldset disabled={signUp.isPending}>
-        <input
-          type="email"
-          autoComplete="email"
-          placeholder="Email"
-          value={email}
-          onChange={(e) => setEmail(e.target.value)}
-          required
-        />
-        <input
-          type="password"
-          autoComplete="new-password"
-          placeholder="Password"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
-          required
-        />
+        <label>
+          Email{" "}
+          <input
+            type="email"
+            autoComplete="email"
+            value={email}
+            onChange={(e) => onEmailChange(e.target.value)}
+            required
+          />
+        </label>
+        <label>
+          Password
+          <input
+            type="password"
+            autoComplete="new-password"
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            required
+          />
+        </label>
         <button>Create account</button>
       </fieldset>
       {signUp.error && <p role="alert">{signUp.error.message}</p>}
