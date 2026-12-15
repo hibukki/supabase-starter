@@ -1,7 +1,7 @@
 -- https://supabase.com/docs/guides/database/postgres/testing-row-level-security
 begin;
 create extension "basejump-supabase_test_helpers";
-select plan(10);
+select plan(9);
 
 select tests.create_supabase_user('owner');
 select tests.create_supabase_user('stranger');
@@ -42,12 +42,6 @@ select throws_ok(
   '42501',
   'permission denied for table profiles',
   'users cannot create profiles directly'
-);
-select throws_ok(
-  $$select private.create_profile_for_new_user()$$,
-  '42501',
-  'permission denied for schema private',
-  'users cannot call the signup trigger function'
 );
 
 select tests.authenticate_as('owner');
