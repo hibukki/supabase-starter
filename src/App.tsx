@@ -263,8 +263,11 @@ function AvatarEditor({ userId }: { userId: string }) {
         .single()
         .throwOnError();
       if (previousPath) {
-        const { error: removeError } = await avatars.remove([previousPath]);
+        const { data: removed, error: removeError } = await avatars.remove([previousPath]);
         if (removeError) throw removeError;
+        if (removed.length !== 1) {
+          throw new Error(`Expected to remove ${previousPath}, removed ${removed.length} objects`);
+        }
       }
     },
     onSettled: async () => {
@@ -292,6 +295,7 @@ function AvatarEditor({ userId }: { userId: string }) {
               disabled={changeAvatar.isPending}
               onChange={(e) => {
                 const file = e.target.files?.[0];
+                e.target.value = "";
                 if (file) changeAvatar.mutate({ file, previousPath: profile.avatar_path });
               }}
             />
