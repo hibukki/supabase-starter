@@ -42,6 +42,23 @@ const postsQueries = {
     }),
 };
 
+const profileQueries = {
+  all: ["profiles"] as const,
+  detail: (userId: string) =>
+    queryOptions({
+      queryKey: [...profileQueries.all, userId],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("profiles")
+          .select()
+          .eq("id", userId)
+          .single()
+          .throwOnError();
+        return data;
+      },
+    }),
+};
+
 export default function App() {
   const publishedPosts = useQuery(postsQueries.published());
   const [claims, setClaims] = useState<JwtPayload | null>(null);
@@ -83,6 +100,7 @@ export default function App() {
             </button>
           </p>
           {signOut.error && <p role="alert">{signOut.error.message}</p>}
+          <AvatarEditor key={claims.sub} userId={claims.sub} />
         </>
       ) : (
         <AuthForms />
@@ -223,6 +241,65 @@ function SignUpForm({
       {signUp.error && <p role="alert">{signUp.error.message}</p>}
       {signUp.data?.awaitingEmailConfirmation && <p>Check your email to confirm your account.</p>}
     </form>
+  );
+}
+
+function AvatarEditor({ userId }: { userId: string }) {
+  const queryClient = useQueryClient();
+  const profile = useQuery(profileQueries.detail(userId));
+  const avatars = supabase.storage.from("avatars");
+  const changeAvatar = useMutation({
+    mutationFn: async ({ file, previousPath }: { file: File; previousPath: string | null }) => {
+      const { data: uploaded, error: uploadError } = await avatars.upload(
+        `${userId}/${crypto.randomUUID()}`,
+        file,
+      );
+      if (uploadError) throw uploadError;
+      await supabase
+        .from("profiles")
+        .update({ avatar_path: uploaded.path })
+        .eq("id", userId)
+        .select()
+        .single()
+        .throwOnError();
+      if (previousPath) {
+        const { error: removeError } = await avatars.remove([previousPath]);
+        if (removeError) throw removeError;
+      }
+    },
+    onSettled: async () => {
+      await queryClient.invalidateQueries({ queryKey: profileQueries.detail(userId).queryKey });
+    },
+  });
+
+  return (
+    <QueryResult query={profile}>
+      {(profile) => (
+        <p>
+          {profile.avatar_path && (
+            <img
+              src={avatars.getPublicUrl(profile.avatar_path).data.publicUrl}
+              alt="Your avatar"
+              width={64}
+              height={64}
+            />
+          )}
+          <label>
+            Avatar{" "}
+            <input
+              type="file"
+              accept="image/*"
+              disabled={changeAvatar.isPending}
+              onChange={(e) => {
+                const file = e.target.files?.[0];
+                if (file) changeAvatar.mutate({ file, previousPath: profile.avatar_path });
+              }}
+            />
+          </label>
+          {changeAvatar.error && <span role="alert">{changeAvatar.error.message}</span>}
+        </p>
+      )}
+    </QueryResult>
   );
 }
 
