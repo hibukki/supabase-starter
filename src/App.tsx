@@ -43,7 +43,6 @@ const postsQueries = {
 };
 
 export default function App() {
-  const queryClient = useQueryClient();
   const publishedPosts = useQuery(postsQueries.published());
   const [claims, setClaims] = useState<JwtPayload | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
@@ -58,13 +57,11 @@ export default function App() {
     loadClaims();
     const {
       data: { subscription },
-    } = supabase.auth.onAuthStateChange((event) => {
-      // Covers sign-out from other tabs too; cached data must not outlive the user
-      if (event === "SIGNED_OUT") queryClient.clear();
+    } = supabase.auth.onAuthStateChange(() => {
       loadClaims();
     });
     return () => subscription.unsubscribe();
-  }, [queryClient]);
+  }, []);
 
   const signOut = useMutation({
     mutationFn: async () => {
