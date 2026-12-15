@@ -28,7 +28,7 @@ jobs:
       # https://supabase.com/docs/guides/observability/advisors
       - name: Assert no advisor warnings
         run: supabase issues --fail-on warning
-      - name: Assert RLS tests pass
+      - name: Assert database tests pass
         run: supabase test db
 
   frontend:
