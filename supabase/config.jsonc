@@ -6,6 +6,10 @@
     // explicit GRANTs only, per https://supabase.com/docs/guides/api/securing-your-api
     "auto_expose_new_tables": false,
   },
+  "db": {
+    // must match prod's Postgres major version
+    "major_version": 17,
+  },
   "storage": {
     "vector": {
       "enabled": false,
@@ -16,8 +20,8 @@
     "additional_redirect_urls": [],
     // NIST SP 800-63B-4: single-factor passwords >= 15 chars, no composition rules: https://pages.nist.gov/800-63-4/sp800-63b.html
     "minimum_password_length": 15,
+    // per the production checklist: https://supabase.com/docs/guides/deployment/going-into-prod
     "email": {
-      // per the production checklist: https://supabase.com/docs/guides/deployment/going-into-prod
       "enable_confirmations": true,
       "max_frequency": "1m",
       "otp_length": 8,
