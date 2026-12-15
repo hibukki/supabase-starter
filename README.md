@@ -47,7 +47,7 @@ pnpm supabase test db
 
 ### Checks
 
-What CI runs ([ci.yml](.github/workflows/ci.yml)):
+Same as CI ([ci.yml](.github/workflows/ci.yml), [drift checks](https://supabase.com/docs/guides/deployment/managing-environments)):
 
 ```sh
 pnpm check

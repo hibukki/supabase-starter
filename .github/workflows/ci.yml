@@ -1,4 +1,3 @@
-# schema- and types-drift checks per https://supabase.com/docs/guides/deployment/managing-environments
 name: CI
 
 on:
@@ -25,7 +24,6 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - run: pnpm supabase db start
       - run: pnpm check:database
 
   frontend:
