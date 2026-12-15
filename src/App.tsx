@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { useFormStatus } from 'react-dom'
 import type { JwtPayload } from '@supabase/supabase-js'
 import type { Tables } from './database.types'
 import { supabase } from './lib/supabaseClient'
@@ -8,12 +9,13 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
   const [claims, setClaims] = useState<JwtPayload | null>(null)
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null)
+  const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
     getPublishedPosts()
   }, [])
 
-  // https://github.com/supabase/supabase/blob/master/examples/auth/quickstarts/react/src/App.jsx
+  // https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
     const loadClaims = async () => {
       const { data, error } = await supabase.auth.getClaims()
@@ -31,7 +33,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
 
   async function signOut() {
     const { error } = await supabase.auth.signOut()
-    setAuthErrorMessage(error?.message ?? null)
+    setSignOutErrorMessage(error?.message ?? null)
   }
 
   async function getPublishedPosts() {
@@ -50,6 +52,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
     <main>
       <h1>supabase-starter</h1>
       {authErrorMessage && <p role="alert">{authErrorMessage}</p>}
+      {signOutErrorMessage && <p role="alert">{signOutErrorMessage}</p>}
       {claims ? (
         <p>
           Signed in as {claims.email} <button onClick={signOut}>Sign out</button>
@@ -69,7 +72,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
   )
 }
 
-function AuthForm() { // https://supabase.com/docs/guides/auth/passwords
+function AuthForm() {
   const [email, setEmail] = useState('')
   const [password, setPassword] = useState('')
   const [message, setMessage] = useState<string | null>(null)
@@ -106,9 +109,20 @@ function AuthForm() { // https://supabase.com/docs/guides/auth/passwords
         onChange={(e) => setPassword(e.target.value)}
         required
       />
-      <button>Sign in</button>
-      <button formAction={signUp}>Sign up</button>
+      <AuthButtons signUp={signUp} />
       {message && <p role="alert">{message}</p>}
     </form>
+  )
+}
+
+function AuthButtons({ signUp }: { signUp: () => Promise<void> }) { // https://react.dev/reference/react-dom/hooks/useFormStatus
+  const { pending } = useFormStatus()
+  return (
+    <>
+      <button disabled={pending}>Sign in</button>
+      <button formAction={signUp} disabled={pending}>
+        Sign up
+      </button>
+    </>
   )
 }
