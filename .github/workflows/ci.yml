@@ -22,17 +22,16 @@ jobs:
       # https://supabase.com/docs/guides/observability/advisors
       - run: supabase issues --fail-on warning
       - run: supabase test db
-      # https://supabase.com/docs/guides/deployment/ci/generating-types
+      # https://supabase.com/docs/guides/api/rest/generating-types
       - name: src/database.types.ts matches the schema
         run: |
           npm run gen:types
-          git diff --ignore-space-at-eol --exit-code src/database.types.ts
+          git diff --exit-code src/database.types.ts
 
   frontend:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      # https://github.com/actions/setup-node#usage
       - uses: actions/setup-node@v7
         with:
           node-version: 24

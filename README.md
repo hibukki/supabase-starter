@@ -20,14 +20,12 @@ npm run dev
 
 ### Schema changes
 
-Edit the schema, then generate and apply a migration ([declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)):
+Edit the schema, generate and apply a migration ([declarative schemas](https://supabase.com/docs/guides/local-development/declarative-database-schemas)), then regenerate the [types](https://supabase.com/docs/guides/api/rest/generating-types):
 
 ```sh
 supabase db schema declarative sync -f <change_name> --apply
 npm run gen:types
 ```
-
-([generating types](https://supabase.com/docs/guides/api/rest/generating-types))
 
 ### Tests
 
