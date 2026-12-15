@@ -71,6 +71,7 @@ jobs:
         with:
           persist-credentials: false
       - uses: supabase/setup-cli@v3
+      - run: supabase config push --yes --remote=iacfixzplpnevrkxqgcu
       - run: supabase db push --yes --remote=iacfixzplpnevrkxqgcu
 
   # Per https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/

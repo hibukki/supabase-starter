@@ -39,4 +39,12 @@
       "enabled": true,
     },
   },
+  "remotes": {
+    "production": {
+      "project_id": "iacfixzplpnevrkxqgcu",
+      "auth": {
+        "site_url": "https://supabase-starter.myselfandfredy.workers.dev",
+      },
+    },
+  },
 }
