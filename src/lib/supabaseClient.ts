@@ -1,4 +1,4 @@
-// https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
+// client setup per https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../database.types'
 

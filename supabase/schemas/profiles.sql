@@ -17,14 +17,14 @@ create policy "Allow users to update their own profile"
   using ((select auth.uid()) = id)
   with check ((select auth.uid()) = id);
 
--- https://supabase.com/docs/guides/api/securing-your-api
+-- least-privilege grants, per https://supabase.com/docs/guides/api/securing-your-api
 revoke all on table public.profiles from anon, authenticated, service_role;
 grant select on table public.profiles to anon;
 grant select on table public.profiles to authenticated;
 grant update (display_name) on table public.profiles to authenticated;
 grant select, insert, update, delete on table public.profiles to service_role;
 
--- https://supabase.com/docs/guides/auth/managing-user-data#using-triggers
+-- profile row per signup via trigger, per https://supabase.com/docs/guides/auth/managing-user-data#accessing-user-data-via-api
 create function private.create_profile_for_new_user()
 returns trigger
 language plpgsql
