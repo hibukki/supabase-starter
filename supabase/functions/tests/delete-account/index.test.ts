@@ -7,6 +7,10 @@ import { setSupabaseEnvVars, signUserJwt, supabaseEnv } from "../utils/supabase_
 
 await setSupabaseEnvVars();
 const callerId = crypto.randomUUID();
+const callerJwt = await signUserJwt(callerId);
+const avatarsListUrl = `${supabaseEnv.url}/storage/v1/object/list/avatars`;
+const avatarsRemoveUrl = `${supabaseEnv.url}/storage/v1/object/avatars`;
+const authAdminUserUrl = `${supabaseEnv.url}/auth/v1/admin/users/${callerId}`;
 
 async function deleteAccountRequest(headers: Record<string, string>) {
   return await deleteAccount.fetch(
@@ -17,47 +21,94 @@ async function deleteAccountRequest(headers: Record<string, string>) {
   );
 }
 
-Deno.test("deletes the calling user with the secret key", async () => {
-  using fetchStub = stub(globalThis, "fetch", () => Promise.resolve(Response.json({})));
-
-  const response = await deleteAccountRequest({
-    Authorization: `Bearer ${await signUserJwt(callerId)}`,
+function stubSupabaseApi({
+  avatarNames,
+  authAdminDeleteResponse = Response.json({}),
+}: {
+  avatarNames: string[];
+  authAdminDeleteResponse?: Response;
+}) {
+  let storedAvatarNames = avatarNames;
+  return stub(globalThis, "fetch", async (input, init) => {
+    const request = new Request(input, init);
+    if (request.url === avatarsListUrl) {
+      return Response.json(storedAvatarNames.map((name) => ({ name })));
+    }
+    if (request.url === avatarsRemoveUrl) {
+      const { prefixes }: { prefixes: string[] } = await request.json();
+      storedAvatarNames = storedAvatarNames.filter(
+        (name) => !prefixes.includes(`${callerId}/${name}`),
+      );
+      return Response.json(prefixes.map((name) => ({ name })));
+    }
+    if (request.url === authAdminUserUrl && request.method === "DELETE") {
+      return authAdminDeleteResponse;
+    }
+    return Response.json({});
   });
+}
+
+Deno.test("removes the caller's avatars as the caller, then deletes the caller with the secret key", async () => {
+  using fetchStub = stubSupabaseApi({ avatarNames: ["a", "b"] });
+
+  const response = await deleteAccountRequest({ Authorization: `Bearer ${callerJwt}` });
 
   assertEquals(response.status, 204);
-  const deleteRequests = fetchStub.calls
+  const writeRequests = fetchStub.calls
     .map((call) => new Request(...call.args))
     .filter((request) => request.method === "DELETE");
   assertEquals(
-    deleteRequests.map((request) => [request.url, request.headers.get("apikey")]),
-    [[`${supabaseEnv.url}/auth/v1/admin/users/${callerId}`, supabaseEnv.secretKey]],
+    writeRequests.map((request) => [
+      request.url,
+      request.headers.get("apikey"),
+      request.headers.get("Authorization"),
+    ]),
+    [
+      [avatarsRemoveUrl, supabaseEnv.publishableKey, `Bearer ${callerJwt}`],
+      [authAdminUserUrl, supabaseEnv.secretKey, `Bearer ${supabaseEnv.secretKey}`],
+    ],
+  );
+});
+
+Deno.test("throws when an avatar isn't removed", async () => {
+  using _fetchStub = stub(globalThis, "fetch", (input, init) => {
+    const request = new Request(input, init);
+    return Promise.resolve(Response.json(request.url === avatarsListUrl ? [{ name: "a" }] : []));
+  });
+
+  await assertRejects(
+    () => deleteAccountRequest({ Authorization: `Bearer ${callerJwt}` }),
+    Error,
+    "Removed 0 of 1 avatars",
   );
 });
 
 Deno.test("throws the Auth error", async () => {
-  using _fetchStub = stub(globalThis, "fetch", () =>
-    Promise.resolve(
-      Response.json(
-        { code: 404, error_code: "user_not_found", msg: "User not found" },
-        { status: 404 },
-      ),
+  using _fetchStub = stubSupabaseApi({
+    avatarNames: [],
+    authAdminDeleteResponse: Response.json(
+      { code: 404, error_code: "user_not_found", msg: "User not found" },
+      { status: 404 },
     ),
-  );
-  const userJwt = await signUserJwt(callerId);
+  });
 
   await assertRejects(
-    () => deleteAccountRequest({ Authorization: `Bearer ${userJwt}` }),
+    () => deleteAccountRequest({ Authorization: `Bearer ${callerJwt}` }),
     AuthApiError,
     "User not found",
   );
 });
 
-Deno.test("throws on a network failure", async () => {
-  using _fetchStub = stub(globalThis, "fetch", () => Promise.reject(new TypeError("boom")));
-  const userJwt = await signUserJwt(callerId);
+Deno.test("throws on an Auth network failure", async () => {
+  using _fetchStub = stub(globalThis, "fetch", (input, init) => {
+    const request = new Request(input, init);
+    return request.url === avatarsListUrl
+      ? Promise.resolve(Response.json([]))
+      : Promise.reject(new TypeError("boom"));
+  });
 
   await assertRejects(
-    () => deleteAccountRequest({ Authorization: `Bearer ${userJwt}` }),
+    () => deleteAccountRequest({ Authorization: `Bearer ${callerJwt}` }),
     AuthRetryableFetchError,
   );
 });
