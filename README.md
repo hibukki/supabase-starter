@@ -11,6 +11,8 @@ pnpm install
 pnpm dev
 ```
 
+Seeded user: `test@example.com` / `local-dev-password`.
+
 Local URLs and keys (Studio, Mailpit, ...):
 
 ```sh
