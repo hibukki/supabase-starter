@@ -28,7 +28,8 @@ jobs:
       - run: supabase db start
       - uses: pnpm/setup@v3
         with:
-          install: false
+          cache: true
+          require-lockfile: true
       - name: Assert src/database.types.ts matches the schema
         run: |
           pnpm gen:types
