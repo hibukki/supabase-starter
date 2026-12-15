@@ -1,6 +1,7 @@
 create table public.profiles (
   id uuid primary key references auth.users (id) on delete cascade,
   display_name text not null default '',
+  avatar_path text constraint avatar_path_in_own_folder check (starts_with(avatar_path, id::text || '/')),
   created_at timestamptz not null default now()
 );
 
@@ -21,7 +22,7 @@ create policy "Allow users to update their own profile"
 revoke all on table public.profiles from anon, authenticated, service_role;
 grant select on table public.profiles to anon;
 grant select on table public.profiles to authenticated;
-grant update (display_name) on table public.profiles to authenticated;
+grant update (display_name, avatar_path) on table public.profiles to authenticated;
 grant select, insert, update, delete on table public.profiles to service_role;
 
 -- profile row per signup via trigger, per https://supabase.com/docs/guides/auth/managing-user-data#accessing-user-data-via-api

@@ -1,7 +1,7 @@
 -- https://supabase.com/docs/guides/database/postgres/testing-row-level-security
 begin;
 create extension "basejump-supabase_test_helpers";
-select plan(9);
+select plan(11);
 
 select tests.create_supabase_user('owner');
 select tests.create_supabase_user('stranger');
@@ -60,6 +60,17 @@ select throws_ok(
   '42501',
   'permission denied for table profiles',
   'the owner cannot change created_at'
+);
+select results_eq(
+  $$update profiles set avatar_path = tests.get_supabase_uid('owner') || '/a.png' returning avatar_path$$,
+  array[tests.get_supabase_uid('owner') || '/a.png'],
+  'the owner sets an avatar from their own folder'
+);
+select throws_ok(
+  $$update profiles set avatar_path = tests.get_supabase_uid('stranger') || '/a.png' where id = tests.get_supabase_uid('owner')$$,
+  '23514',
+  'new row for relation "profiles" violates check constraint "avatar_path_in_own_folder"',
+  'the owner cannot set an avatar from someone else''s folder'
 );
 
 select * from finish();

@@ -57,6 +57,8 @@ jobs:
       # no version: CLI version comes from pnpm-lock.yaml, per https://github.com/supabase/setup-cli#usage
       - uses: supabase/setup-cli@v3
       - run: supabase config push --yes --remote=$SUPABASE_PROJECT_REF
+      # buckets from config.jsonc, per https://supabase.com/docs/guides/local-development/database-migrations#sync-storage-buckets
+      - run: supabase seed buckets --yes --remote=$SUPABASE_PROJECT_REF
       - run: supabase db push --yes --remote=$SUPABASE_PROJECT_REF
 
   # Per https://developers.cloudflare.com/workers/ci-cd/external-cicd/github-actions/
