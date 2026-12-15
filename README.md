@@ -4,7 +4,7 @@
 
 ```sh
 pnpm install
-pnpm supabase start  # docker/native runtime: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes
+pnpm supabase start
 pnpm dev
 ```
 

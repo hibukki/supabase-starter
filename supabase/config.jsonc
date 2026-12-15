@@ -462,6 +462,7 @@
   "experimental": {
     "stack": {
       // Use the new local stack backend for start, stop, and status, and for --local targets of db, migration, test db, gen types, inspect, and pull.
+      // Picks a docker or native runtime: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes#how-the-cli-picks-a-runtime
       "enabled": true,
     },
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
