@@ -461,8 +461,8 @@
   // Experimental features may be deprecated any time
   "experimental": {
     "stack": {
-      // Local stack backend (docker or native runtime): https://supabase.com/docs/guides/local-development/docker-and-native-runtimes#how-the-cli-picks-a-runtime
-      // One stack per git worktree: https://supabase.com/docs/guides/local-development/running-multiple-local-projects
+      // Enables the stack commands and runs start/stop/status on them (docker or native runtime, picked per stack): https://supabase.com/docs/guides/local-development/docker-and-native-runtimes#how-the-cli-picks-a-runtime
+      // One stack per worktree and git branch: https://supabase.com/docs/guides/local-development/running-multiple-local-projects
       "enabled": true,
     },
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
