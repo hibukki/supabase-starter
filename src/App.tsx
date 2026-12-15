@@ -1,5 +1,4 @@
-// Auth state: https://github.com/supabase/supabase/blob/master/examples/auth/quickstarts/react/src/App.jsx
-import { useEffect, useState, type FormEvent } from 'react'
+import { useEffect, useState } from 'react'
 import type { JwtPayload } from '@supabase/supabase-js'
 import type { Tables } from './database.types'
 import { supabase } from './lib/supabaseClient'
@@ -8,6 +7,7 @@ export default function App() {
   const [claims, setClaims] = useState<JwtPayload | null>(null)
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null)
 
+  // https://github.com/supabase/supabase/blob/master/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
     const loadClaims = async () => {
       const { data, error } = await supabase.auth.getClaims()
@@ -23,19 +23,26 @@ export default function App() {
     return () => subscription.unsubscribe()
   }, [])
 
+  async function signOut() {
+    const { error } = await supabase.auth.signOut()
+    setAuthErrorMessage(error?.message ?? null)
+  }
+
+  const userId = claims?.sub ?? null
+
   return (
     <main>
       <h1>supabase-starter</h1>
       {authErrorMessage && <p role="alert">{authErrorMessage}</p>}
       {claims ? (
         <p>
-          Signed in as {claims.email} <button onClick={() => supabase.auth.signOut()}>Sign out</button>
+          Signed in as {claims.email} <button onClick={signOut}>Sign out</button>
         </p>
       ) : (
         <AuthForm />
       )}
       {/* https://react.dev/learn/you-might-not-need-an-effect#resetting-all-state-when-a-prop-changes */}
-      <Posts key={claims?.sub ?? 'anon'} isSignedIn={claims !== null} />
+      <Posts key={userId ?? 'anon'} userId={userId} />
     </main>
   )
 }
@@ -74,7 +81,7 @@ function AuthForm() {
   )
 }
 
-function Posts({ isSignedIn }: { isSignedIn: boolean }) {
+function Posts({ userId }: { userId: string | null }) {
   const [posts, setPosts] = useState<Tables<'posts'>[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
@@ -102,12 +109,12 @@ function Posts({ isSignedIn }: { isSignedIn: boolean }) {
   }
 
   const publishedPosts = posts.filter((post) => post.published)
-  const myDrafts = posts.filter((post) => !post.published)
+  const myDrafts = posts.filter((post) => !post.published && post.author_id === userId)
 
   return (
     <>
       {errorMessage && <p role="alert">{errorMessage}</p>}
-      {isSignedIn && (
+      {userId && (
         <>
           <NewPostForm onCreated={loadPosts} />
           <h2>My drafts</h2>
@@ -133,28 +140,25 @@ function Posts({ isSignedIn }: { isSignedIn: boolean }) {
 }
 
 function NewPostForm({ onCreated }: { onCreated: () => Promise<void> }) {
-  const [title, setTitle] = useState('')
-  const [body, setBody] = useState('')
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function handleSubmit(event: FormEvent<HTMLFormElement>) {
-    event.preventDefault()
-    const { error } = await supabase.from('posts').insert({ title, body })
+  async function createDraft(formData: FormData) {
+    const { error } = await supabase
+      .from('posts')
+      .insert({ title: String(formData.get('title')), body: String(formData.get('body')) })
     if (error) {
       setErrorMessage(error.message)
       return
     }
     setErrorMessage(null)
-    setTitle('')
-    setBody('')
     await onCreated()
   }
 
   return (
-    <form onSubmit={handleSubmit}>
+    <form action={createDraft}>
       <h2>New draft</h2>
-      <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
-      <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
+      <input name="title" placeholder="Title" required />
+      <textarea name="body" placeholder="Body" />
       <button>Save draft</button>
       {errorMessage && <p role="alert">{errorMessage}</p>}
     </form>
