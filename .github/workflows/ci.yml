@@ -69,5 +69,4 @@ jobs:
         with:
           persist-credentials: false
       - uses: supabase/setup-cli@v3
-      - run: supabase link --project-ref iacfixzplpnevrkxqgcu
-      - run: supabase db push --yes --remote
+      - run: supabase db push --yes --remote=iacfixzplpnevrkxqgcu
