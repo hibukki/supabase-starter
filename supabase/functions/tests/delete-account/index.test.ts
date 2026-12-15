@@ -1,10 +1,11 @@
 // fetch-mocking per https://supabase.com/docs/guides/functions/unit-test#integration-tests-testing-the-full-edge-function
-import { assertEquals } from "@std/assert";
+import { assertEquals, assertRejects } from "@std/assert";
 import { assertSpyCalls, stub } from "@std/testing/mock";
+import { AuthApiError, AuthRetryableFetchError } from "@supabase/supabase-js";
 import deleteAccount from "../../delete-account/index.ts";
-import { exportSupabaseEnv, signUserJwt, supabaseEnv } from "../utils/supabase_env.ts";
+import { setSupabaseEnvVars, signUserJwt, supabaseEnv } from "../utils/supabase_env.ts";
 
-await exportSupabaseEnv();
+await setSupabaseEnvVars();
 const callerId = crypto.randomUUID();
 
 async function deleteAccountRequest(headers: Record<string, string>) {
@@ -33,7 +34,7 @@ Deno.test("deletes the calling user with the secret key", async () => {
   );
 });
 
-Deno.test("returns the Auth error", async () => {
+Deno.test("throws the Auth error", async () => {
   using _fetchStub = stub(globalThis, "fetch", () =>
     Promise.resolve(
       Response.json(
@@ -42,13 +43,23 @@ Deno.test("returns the Auth error", async () => {
       ),
     ),
   );
+  const userJwt = await signUserJwt(callerId);
 
-  const response = await deleteAccountRequest({
-    Authorization: `Bearer ${await signUserJwt(callerId)}`,
-  });
+  await assertRejects(
+    () => deleteAccountRequest({ Authorization: `Bearer ${userJwt}` }),
+    AuthApiError,
+    "User not found",
+  );
+});
 
-  assertEquals(response.status, 404);
-  assertEquals(await response.json(), { message: "User not found", code: "user_not_found" });
+Deno.test("throws on a network failure", async () => {
+  using _fetchStub = stub(globalThis, "fetch", () => Promise.reject(new TypeError("boom")));
+  const userJwt = await signUserJwt(callerId);
+
+  await assertRejects(
+    () => deleteAccountRequest({ Authorization: `Bearer ${userJwt}` }),
+    AuthRetryableFetchError,
+  );
 });
 
 Deno.test("rejects a request without a user JWT", async () => {

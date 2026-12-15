@@ -10,7 +10,7 @@ export const supabaseEnv = {
   secretKey: "sb_secret_test",
 };
 
-export async function exportSupabaseEnv() {
+export async function setSupabaseEnvVars() {
   const publicJwk = {
     ...(await exportJWK(signingKeys.publicKey)),
     alg: "RS256",

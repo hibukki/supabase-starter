@@ -1,5 +1,5 @@
-// per https://supabase.com/docs/guides/functions/auth#authenticated-user-calls
 import "@supabase/functions-js/edge-runtime.d.ts";
+// per https://supabase.com/docs/guides/functions/auth#authenticated-user-calls
 import { withSupabase } from "@supabase/server";
 
 export default {
@@ -9,12 +9,7 @@ export default {
     }
     // per https://supabase.com/docs/guides/auth/managing-user-data#removing-account-access
     const { error } = await ctx.supabaseAdmin.auth.admin.deleteUser(ctx.userClaims.id);
-    if (error) {
-      return Response.json(
-        { message: error.message, code: error.code },
-        { status: error.status ?? 500 },
-      );
-    }
+    if (error) throw error;
     return new Response(null, { status: 204 });
   }),
 };

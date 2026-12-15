@@ -65,7 +65,7 @@ pnpm check
 
 ## Deploy
 
-Pushes to `main` run CI, then push `supabase/config.jsonc`, its Storage buckets, migrations and Edge Functions to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
+Pushes to `main` run CI, then push `supabase/config.jsonc`, its Storage buckets, migrations and Edge Functions to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations and Edge Functions backward-compatible: open tabs still run the previous frontend.
 
 Setup: a GitHub environment `production`, limited to `main`, with secrets:
 
