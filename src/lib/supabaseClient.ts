@@ -2,6 +2,7 @@
 import { createClient } from '@supabase/supabase-js'
 import type { Database } from '../database.types'
 
+// `pnpm dev` writes these from `supabase status --env`: https://supabase.com/docs/guides/local-development/running-multiple-local-projects#find-a-local-projects-endpoints-and-keys
 const supabaseUrl = import.meta.env.VITE_SUPABASE_URL
 const supabasePublishableKey = import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY
 
