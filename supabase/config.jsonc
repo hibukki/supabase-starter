@@ -187,7 +187,7 @@
     "enable_anonymous_sign_ins": false,
     // Allow/disallow testing manual linking of accounts
     "enable_manual_linking": false,
-    // Length, no composition rules, per NIST SP 800-63B-4 (single-factor passwords): https://pages.nist.gov/800-63-4/sp800-63b.html
+    // NIST SP 800-63B-4: single-factor passwords >= 15 chars, no composition rules: https://pages.nist.gov/800-63-4/sp800-63b.html
     "minimum_password_length": 15,
     "password_requirements": "",
 
