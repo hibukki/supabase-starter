@@ -60,6 +60,8 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
       ) : (
         <AuthForm />
       )}
+      {claims && <MyDrafts key={claims.sub} userId={claims.sub} onPublished={getPublishedPosts} />}
+      <h2>Published</h2>
       {errorMessage && <p role="alert">{errorMessage}</p>}
       <ul>
         {posts.map((post) => (
@@ -125,4 +127,80 @@ function AuthButtons({ signUp }: { signUp: () => Promise<void> }) { // https://r
       </button>
     </>
   )
+}
+
+function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => Promise<void> }) {
+  const [drafts, setDrafts] = useState<Tables<'posts'>[]>([])
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  async function getMyDrafts() {
+    const { data, error } = await supabase.from('posts').select().eq('author_id', userId).eq('published', false)
+    if (error) {
+      setErrorMessage(error.message)
+      return
+    }
+    setErrorMessage(null)
+    setDrafts(data)
+  }
+
+  useEffect(() => {
+    getMyDrafts()
+  }, [])
+
+  async function publish(postId: number) {
+    const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId).select().single()
+    if (error) {
+      setErrorMessage(error.message)
+      return
+    }
+    await Promise.all([getMyDrafts(), onPublished()])
+  }
+
+  return (
+    <>
+      <NewDraftForm onCreated={getMyDrafts} />
+      <h2>My drafts</h2>
+      {errorMessage && <p role="alert">{errorMessage}</p>}
+      <ul>
+        {drafts.map((draft) => (
+          <li key={draft.id}>
+            <strong>{draft.title}</strong> {draft.body} <button onClick={() => publish(draft.id)}>Publish</button>
+          </li>
+        ))}
+      </ul>
+    </>
+  )
+}
+
+function NewDraftForm({ onCreated }: { onCreated: () => Promise<void> }) {
+  const [title, setTitle] = useState('')
+  const [body, setBody] = useState('')
+  const [errorMessage, setErrorMessage] = useState<string | null>(null)
+
+  async function createDraft() {
+    const { error } = await supabase.from('posts').insert({ title, body })
+    if (error) {
+      setErrorMessage(error.message)
+      return
+    }
+    setErrorMessage(null)
+    setTitle('')
+    setBody('')
+    await onCreated()
+  }
+
+  return (
+    <form action={createDraft}>
+      <h2>New draft</h2>
+      <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
+      <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
+      <SaveDraftButton />
+      {errorMessage && <p role="alert">{errorMessage}</p>}
+    </form>
+  )
+}
+
+function SaveDraftButton() {
+  const { pending } = useFormStatus()
+  return <button disabled={pending}>Save draft</button>
 }
