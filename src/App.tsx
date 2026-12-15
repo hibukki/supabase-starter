@@ -6,7 +6,6 @@ import {
   useQueryClient,
   type UseQueryResult,
 } from "@tanstack/react-query";
-import { useFormStatus } from "react-dom";
 import type { JwtPayload } from "@supabase/supabase-js";
 import type { Tables, TablesInsert } from "./database.types";
 import { supabase } from "./lib/supabaseClient";
@@ -47,7 +46,6 @@ export default function App() {
   const publishedPosts = useQuery(postsQueries.published());
   const [claims, setClaims] = useState<JwtPayload | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
-  const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null);
 
   // matches Supabase's React auth example: https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
@@ -65,20 +63,27 @@ export default function App() {
     return () => subscription.unsubscribe();
   }, []);
 
-  async function signOut() {
-    const { error } = await supabase.auth.signOut();
-    setSignOutErrorMessage(error?.message ?? null);
-  }
+  const signOut = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.auth.signOut();
+      if (error) throw error;
+    },
+  });
 
   return (
     <main>
       <h1>supabase-starter</h1>
       {authErrorMessage && <p role="alert">{authErrorMessage}</p>}
-      {signOutErrorMessage && <p role="alert">{signOutErrorMessage}</p>}
       {claims ? (
-        <p>
-          Signed in as {claims.email} <button onClick={signOut}>Sign out</button>
-        </p>
+        <>
+          <p>
+            Signed in as {claims.email}{" "}
+            <button onClick={() => signOut.mutate()} disabled={signOut.isPending}>
+              Sign out
+            </button>
+          </p>
+          {signOut.error && <p role="alert">{signOut.error.message}</p>}
+        </>
       ) : (
         <AuthForm />
       )}
@@ -102,55 +107,53 @@ export default function App() {
 function AuthForm() {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
-  const [message, setMessage] = useState<string | null>(null);
-
-  async function signIn() {
-    const { error } = await supabase.auth.signInWithPassword({ email, password });
-    setMessage(error?.message ?? null);
-  }
-
-  async function signUp() {
-    const { data, error } = await supabase.auth.signUp({ email, password });
-    if (error) {
-      setMessage(error.message);
-      return;
-    }
-    setMessage(data.session ? null : "Check your email to confirm your account.");
-  }
+  const authenticate = useMutation({
+    mutationFn: async ({
+      mode,
+      ...credentials
+    }: {
+      mode: "signIn" | "signUp";
+      email: string;
+      password: string;
+    }) => {
+      const { data, error } =
+        mode === "signIn"
+          ? await supabase.auth.signInWithPassword(credentials)
+          : await supabase.auth.signUp(credentials);
+      if (error) throw error;
+      return { awaitingEmailConfirmation: data.session === null };
+    },
+  });
 
   return (
-    <form action={signIn}>
-      <input
-        type="email"
-        autoComplete="email"
-        placeholder="Email"
-        value={email}
-        onChange={(e) => setEmail(e.target.value)}
-        required
-      />
-      <input
-        type="password"
-        autoComplete="current-password"
-        placeholder="Password"
-        value={password}
-        onChange={(e) => setPassword(e.target.value)}
-        required
-      />
-      <AuthButtons signUp={signUp} />
-      {message && <p role="alert">{message}</p>}
+    <form action={() => authenticate.mutate({ mode: "signIn", email, password })}>
+      <fieldset disabled={authenticate.isPending}>
+        <input
+          type="email"
+          autoComplete="email"
+          placeholder="Email"
+          value={email}
+          onChange={(e) => setEmail(e.target.value)}
+          required
+        />
+        <input
+          type="password"
+          autoComplete="current-password"
+          placeholder="Password"
+          value={password}
+          onChange={(e) => setPassword(e.target.value)}
+          required
+        />
+        <button>Sign in</button>
+        <button formAction={() => authenticate.mutate({ mode: "signUp", email, password })}>
+          Sign up
+        </button>
+      </fieldset>
+      {authenticate.error && <p role="alert">{authenticate.error.message}</p>}
+      {authenticate.data?.awaitingEmailConfirmation && (
+        <p>Check your email to confirm your account.</p>
+      )}
     </form>
-  );
-}
-
-function AuthButtons({ signUp }: { signUp: () => Promise<void> }) {
-  const { pending } = useFormStatus();
-  return (
-    <>
-      <button disabled={pending}>Sign in</button>
-      <button formAction={signUp} disabled={pending}>
-        Sign up
-      </button>
-    </>
   );
 }
 
