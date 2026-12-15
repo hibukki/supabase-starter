@@ -28,6 +28,15 @@ pnpm supabase db schema declarative sync -f <change_name> --apply
 pnpm gen:types
 ```
 
+To amend an unmerged migration instead of adding another ([rolling back a schema change](https://supabase.com/docs/guides/local-development/declarative-database-schemas#rolling-back-a-schema-change)):
+
+```sh
+rm supabase/migrations/<timestamp>_<change_name>.sql
+pnpm supabase db reset
+pnpm supabase db schema declarative sync -f <change_name> --apply
+pnpm gen:types
+```
+
 ### Tests
 
 RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-row-level-security)):
