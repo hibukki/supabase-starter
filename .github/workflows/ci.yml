@@ -26,8 +26,10 @@ jobs:
           pnpm gen:types
           git diff --exit-code src/database.types.ts
       # https://supabase.com/docs/guides/observability/advisors
-      - run: supabase issues --fail-on warning
-      - run: supabase test db
+      - name: Assert no advisor warnings
+        run: supabase issues --fail-on warning
+      - name: Assert RLS tests pass
+        run: supabase test db
 
   frontend:
     runs-on: ubuntu-latest
@@ -37,4 +39,5 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - run: pnpm build
+      - name: Assert the frontend builds
+        run: pnpm build
