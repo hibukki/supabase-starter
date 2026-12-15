@@ -11,8 +11,15 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null)
   const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null)
 
+  // https://react.dev/learn/synchronizing-with-effects#fetching-data
   useEffect(() => {
-    getPublishedPosts()
+    let ignore = false
+    fetchPublishedPosts().then((result) => {
+      if (!ignore) showPosts(result)
+    })
+    return () => {
+      ignore = true
+    }
   }, [])
 
   // https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
@@ -36,18 +43,17 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
     setSignOutErrorMessage(error?.message ?? null)
   }
 
-  async function getPublishedPosts() {
-    const { data, error } = await supabase
-      .from('posts')
-      .select()
-      .eq('published', true)
-      .order('created_at', { ascending: false })
+  function showPosts({ data, error }: Awaited<ReturnType<typeof fetchPublishedPosts>>) {
     if (error) {
       setErrorMessage(error.message)
       return
     }
     setErrorMessage(null)
     setPosts(data)
+  }
+
+  async function reloadPublishedPosts() {
+    showPosts(await fetchPublishedPosts())
   }
 
   return (
@@ -62,7 +68,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
       ) : (
         <AuthForm />
       )}
-      {claims && <MyDrafts key={claims.sub} userId={claims.sub} onPublished={getPublishedPosts} />}
+      {claims && <MyDrafts key={claims.sub} userId={claims.sub} onPublished={reloadPublishedPosts} />}
       <h2>Published</h2>
       {errorMessage && <p role="alert">{errorMessage}</p>}
       <ul>
@@ -74,6 +80,19 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
       </ul>
     </main>
   )
+}
+
+function fetchPublishedPosts() {
+  return supabase.from('posts').select().eq('published', true).order('created_at', { ascending: false })
+}
+
+function fetchMyDrafts(userId: string) {
+  return supabase
+    .from('posts')
+    .select()
+    .eq('author_id', userId)
+    .eq('published', false)
+    .order('created_at', { ascending: false })
 }
 
 function AuthForm() {
@@ -135,13 +154,7 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
   const [drafts, setDrafts] = useState<Tables<'posts'>[]>([])
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
-  async function getMyDrafts() {
-    const { data, error } = await supabase
-      .from('posts')
-      .select()
-      .eq('author_id', userId)
-      .eq('published', false)
-      .order('created_at', { ascending: false })
+  function showDrafts({ data, error }: Awaited<ReturnType<typeof fetchMyDrafts>>) {
     if (error) {
       setErrorMessage(error.message)
       return
@@ -150,9 +163,19 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
     setDrafts(data)
   }
 
+  async function reloadMyDrafts() {
+    showDrafts(await fetchMyDrafts(userId))
+  }
+
   useEffect(() => {
-    getMyDrafts()
-  }, [])
+    let ignore = false
+    fetchMyDrafts(userId).then((result) => {
+      if (!ignore) showDrafts(result)
+    })
+    return () => {
+      ignore = true
+    }
+  }, [userId])
 
   async function publish(postId: number) {
     const { error } = await supabase.from('posts').update({ published: true }).eq('id', postId).select().single()
@@ -160,12 +183,12 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
       setErrorMessage(error.message)
       return
     }
-    await Promise.all([getMyDrafts(), onPublished()])
+    await Promise.all([reloadMyDrafts(), onPublished()])
   }
 
   return (
     <>
-      <NewDraftForm onCreated={getMyDrafts} />
+      <NewDraftForm onCreated={reloadMyDrafts} />
       <h2>My drafts</h2>
       {errorMessage && <p role="alert">{errorMessage}</p>}
       <ul>

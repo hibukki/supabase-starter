@@ -39,5 +39,7 @@ jobs:
         with:
           cache: true
           require-lockfile: true
+      - name: Assert no lint warnings
+        run: pnpm lint
       - name: Assert the frontend builds
         run: pnpm build
