@@ -1,4 +1,3 @@
-# schema- and types-drift checks per https://supabase.com/docs/guides/deployment/managing-environments
 name: CI
 
 on:
@@ -21,23 +20,11 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
-      # no version: CLI version comes from pnpm-lock.yaml, per https://github.com/supabase/setup-cli#usage
-      - uses: supabase/setup-cli@v3
-      - name: Assert supabase/schemas/ and supabase/migrations/ agree
-        run: supabase db schema declarative sync --exit-code --strict-coverage
-      - run: supabase db start
       - uses: pnpm/setup@v3
         with:
           cache: true
           require-lockfile: true
-      - name: Assert src/database.types.ts matches the schema
-        run: |
-          pnpm gen:types
-          git diff --exit-code src/database.types.ts
-      - name: Assert no advisor warnings
-        run: supabase issues --fail-on warning
-      - name: Assert database tests pass
-        run: supabase test db
+      - run: pnpm check:database
 
   frontend:
     runs-on: ubuntu-latest
@@ -50,12 +37,7 @@ jobs:
         with:
           cache: true
           require-lockfile: true
-      - name: Assert the code is formatted
-        run: pnpm fmt:check
-      - name: Assert lint passes
-        run: pnpm lint
-      - name: Assert the frontend type-checks and builds
-        run: pnpm build
+      - run: pnpm check:frontend
 
   # own CD pipeline, per https://supabase.com/docs/guides/deployment/managing-environments
   deploy-supabase:
@@ -72,6 +54,7 @@ jobs:
       - uses: actions/checkout@v7
         with:
           persist-credentials: false
+      # no version: CLI version comes from pnpm-lock.yaml, per https://github.com/supabase/setup-cli#usage
       - uses: supabase/setup-cli@v3
       - run: supabase config push --yes --remote=$SUPABASE_PROJECT_REF
       - run: supabase db push --yes --remote=$SUPABASE_PROJECT_REF
