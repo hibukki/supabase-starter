@@ -101,6 +101,7 @@ export default function App() {
           </p>
           {signOut.error && <p role="alert">{signOut.error.message}</p>}
           <AvatarEditor key={claims.sub} userId={claims.sub} />
+          <DeleteAccountButton />
         </>
       ) : (
         <AuthForms />
@@ -119,6 +120,38 @@ export default function App() {
         )}
       </QueryResult>
     </main>
+  );
+}
+
+function DeleteAccountButton() {
+  const queryClient = useQueryClient();
+  const deleteAccount = useMutation({
+    mutationFn: async () => {
+      const { error } = await supabase.functions.invoke("delete-account");
+      if (error) throw error;
+      // Why local: deleting the user already removed its sessions, per https://supabase.com/docs/guides/auth/managing-user-data#removing-account-access
+      const { error: signOutError } = await supabase.auth.signOut({ scope: "local" });
+      if (signOutError) throw signOutError;
+    },
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: postsQueries.all });
+    },
+  });
+
+  return (
+    <>
+      <p>
+        <button
+          onClick={() => {
+            if (confirm("Delete your account and all your posts?")) deleteAccount.mutate();
+          }}
+          disabled={deleteAccount.isPending}
+        >
+          Delete account
+        </button>
+      </p>
+      {deleteAccount.error && <p role="alert">{deleteAccount.error.message}</p>}
+    </>
   );
 }
 
