@@ -16,6 +16,7 @@ Edit the schema, then generate and apply a migration ([declarative schemas](http
 
 ```sh
 supabase db schema declarative sync -f <change_name> --apply
+pnpm gen:types
 ```
 
 ### Tests

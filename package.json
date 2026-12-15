@@ -7,7 +7,8 @@
     "dev": "supabase status --env --output-format text --override-name API_URL=VITE_SUPABASE_URL --override-name PUBLISHABLE_KEY=VITE_SUPABASE_PUBLISHABLE_KEY > .env.development.local && vite",
     "build": "tsc -b && vite build",
     "lint": "oxlint",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "gen:types": "supabase gen types > src/database.types.ts"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
