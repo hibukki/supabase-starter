@@ -10,7 +10,11 @@
     "fmt": "oxfmt",
     "fmt:check": "oxfmt --check",
     "preview": "vite preview",
-    "gen:types": "supabase gen types > src/database.types.ts && oxfmt src/database.types.ts"
+    "gen:types": "supabase gen types > src/database.types.ts && oxfmt src/database.types.ts",
+    "check": "pnpm check:frontend && pnpm check:database",
+    "check:frontend": "pnpm fmt:check && pnpm lint && pnpm build",
+    "check:database": "supabase db schema declarative sync --exit-code --strict-coverage && pnpm check:types && supabase issues --fail-on warning && supabase test db",
+    "check:types": "supabase gen types | oxfmt --stdin-filepath src/database.types.ts | diff -u src/database.types.ts -"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

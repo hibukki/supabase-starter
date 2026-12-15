@@ -45,6 +45,14 @@ RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-ro
 pnpm supabase test db
 ```
 
+### Checks
+
+What CI runs ([ci.yml](.github/workflows/ci.yml)):
+
+```sh
+pnpm check
+```
+
 ## Deploy
 
 Pushes to `main` run CI, then push `supabase/config.jsonc` and migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
