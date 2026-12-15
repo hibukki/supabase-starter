@@ -26,3 +26,9 @@ RLS tests ([pgTAP](https://supabase.com/docs/guides/database/postgres/testing-ro
 ```sh
 pnpm supabase test db
 ```
+
+## Deploy
+
+Pushes to `main` run CI, then apply migrations to prod, then deploy the frontend to Cloudflare Workers ([ci.yml](.github/workflows/ci.yml)). Keep migrations backward-compatible: open tabs still run the previous frontend.
+
+Setup: a GitHub environment `production`, limited to `main`, with secrets `SUPABASE_ACCESS_TOKEN`, `SUPABASE_DB_PASSWORD`, `CLOUDFLARE_API_TOKEN` ("Edit Cloudflare Workers" template) and `CLOUDFLARE_ACCOUNT_ID`. The Supabase GitHub integration's "Deploy to production" stays off, so only CI applies migrations.
