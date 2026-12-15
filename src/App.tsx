@@ -41,10 +41,12 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
       .from('posts')
       .select()
       .eq('published', true)
+      .order('created_at', { ascending: false })
     if (error) {
       setErrorMessage(error.message)
       return
     }
+    setErrorMessage(null)
     setPosts(data)
   }
 
@@ -134,7 +136,12 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   async function getMyDrafts() {
-    const { data, error } = await supabase.from('posts').select().eq('author_id', userId).eq('published', false)
+    const { data, error } = await supabase
+      .from('posts')
+      .select()
+      .eq('author_id', userId)
+      .eq('published', false)
+      .order('created_at', { ascending: false })
     if (error) {
       setErrorMessage(error.message)
       return
@@ -164,7 +171,9 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
       <ul>
         {drafts.map((draft) => (
           <li key={draft.id}>
-            <strong>{draft.title}</strong> {draft.body} <button onClick={() => publish(draft.id)}>Publish</button>
+            <form action={() => publish(draft.id)}>
+              <strong>{draft.title}</strong> {draft.body} <PendingButton>Publish</PendingButton>
+            </form>
           </li>
         ))}
       </ul>
@@ -194,13 +203,13 @@ function NewDraftForm({ onCreated }: { onCreated: () => Promise<void> }) {
       <h2>New draft</h2>
       <input placeholder="Title" value={title} onChange={(e) => setTitle(e.target.value)} required />
       <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
-      <SaveDraftButton />
+      <PendingButton>Save draft</PendingButton>
       {errorMessage && <p role="alert">{errorMessage}</p>}
     </form>
   )
 }
 
-function SaveDraftButton() {
+function PendingButton({ children }: { children: string }) {
   const { pending } = useFormStatus()
-  return <button disabled={pending}>Save draft</button>
+  return <button disabled={pending}>{children}</button>
 }
