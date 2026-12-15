@@ -4,7 +4,7 @@ import type { JwtPayload } from '@supabase/supabase-js'
 import type { Tables } from './database.types'
 import { supabase } from './lib/supabaseClient'
 
-export default function App() { // https://supabase.com/docs/guides/getting-started/quickstarts/reactjs
+export default function App() {
   const [posts, setPosts] = useState<Tables<'posts'>[]>([])
   const [postsReloadCount, setPostsReloadCount] = useState(0)
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
@@ -13,7 +13,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
   const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    let ignore = false // https://react.dev/learn/synchronizing-with-effects#fetching-data
+    let ignore = false // drop stale responses, per https://react.dev/learn/synchronizing-with-effects#fetching-data
     supabase
       .from('posts')
       .select()
@@ -37,7 +37,7 @@ export default function App() { // https://supabase.com/docs/guides/getting-star
     setPostsReloadCount((count) => count + 1)
   }
 
-  // https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
+  // matches Supabase's React auth example: https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
     const loadClaims = async () => {
       const { data, error } = await supabase.auth.getClaims()
@@ -127,7 +127,7 @@ function AuthForm() {
   )
 }
 
-function AuthButtons({ signUp }: { signUp: () => Promise<void> }) { // https://react.dev/reference/react-dom/hooks/useFormStatus
+function AuthButtons({ signUp }: { signUp: () => Promise<void> }) {
   const { pending } = useFormStatus()
   return (
     <>
@@ -145,7 +145,7 @@ function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => 
   const [errorMessage, setErrorMessage] = useState<string | null>(null)
 
   useEffect(() => {
-    let ignore = false // https://react.dev/learn/synchronizing-with-effects#fetching-data
+    let ignore = false // drop stale responses, per https://react.dev/learn/synchronizing-with-effects#fetching-data
     supabase
       .from('posts')
       .select()

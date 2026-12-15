@@ -19,11 +19,7 @@
     // The maximum number of connections in the local PostgREST database pool. Left unset, the default
     // pool size is unchanged.
     // "db_pool": 10,
-    // Controls whether new tables, views, sequences and functions created in the `public` schema by
-    // `postgres` are reachable through the Data API roles (`anon`, `authenticated`, `service_role`)
-    // without explicit GRANTs, matching the cloud default. Set to `false` to require explicit GRANTs
-    // instead. Left unset, a fresh project falls back to `true`.
-    // https://supabase.com/docs/guides/api/securing-your-api
+    // explicit GRANTs only, per https://supabase.com/docs/guides/api/securing-your-api
     "auto_expose_new_tables": false,
 
     "tls": {
@@ -461,9 +457,7 @@
   // Experimental features may be deprecated any time
   "experimental": {
     "stack": {
-      // Adds `supabase stack` and routes local commands (start, db, migration, ...) to it: https://supabase.com/docs/guides/local-development/running-multiple-local-projects#turn-on-the-stack-commands
-      // Runtime (docker, podman or native) is picked once per stack: https://supabase.com/docs/guides/local-development/docker-and-native-runtimes#how-the-cli-picks-a-runtime
-      // One stack per worktree and git branch: https://supabase.com/docs/guides/local-development/running-multiple-local-projects
+      // per-worktree local stacks: https://supabase.com/docs/guides/local-development/running-multiple-local-projects
       "enabled": true,
     },
     // Configures S3 bucket URL, eg. <bucket_name>.s3-<region>.amazonaws.com
