@@ -50,5 +50,5 @@ jobs:
         run: pnpm fmt:check
       - name: Assert no lint warnings
         run: pnpm lint --deny-warnings
-      - name: Assert the frontend builds
+      - name: Assert the frontend type-checks and builds
         run: pnpm build
