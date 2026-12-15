@@ -11,6 +11,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
+      # CLI version from pnpm-lock.yaml: https://github.com/supabase/setup-cli#usage
       - uses: supabase/setup-cli@v3
       # https://supabase.com/docs/guides/deployment/managing-environments (--strict-coverage)
       - name: Assert supabase/schemas/ and supabase/migrations/ agree
