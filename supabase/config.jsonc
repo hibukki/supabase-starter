@@ -30,9 +30,10 @@
       "otp_length": 8,
     },
     "mfa": {
+      // hosted projects default TOTP on (https://supabase.com/docs/guides/auth/auth-mfa/totp); off until #76
       "totp": {
-        "enroll_enabled": true,
-        "verify_enabled": true,
+        "enroll_enabled": false,
+        "verify_enabled": false,
       },
     },
   },
