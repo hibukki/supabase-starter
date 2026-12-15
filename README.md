@@ -1,5 +1,7 @@
 # supabase-starter
 
+Goal: build an ideal, tidy Supabase starter.
+
 ## Dev env
 
 Local dev ([Supabase local development guide](https://supabase.com/docs/guides/local-development)):
