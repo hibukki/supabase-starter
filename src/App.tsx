@@ -1,41 +1,47 @@
 import { useEffect, useState } from "react";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormStatus } from "react-dom";
 import type { JwtPayload } from "@supabase/supabase-js";
-import type { Tables } from "./database.types";
+import type { Tables, TablesInsert } from "./database.types";
 import { supabase } from "./lib/supabaseClient";
 
+// query key factory per https://tanstack.com/query/v5/docs/framework/react/guides/query-options
+const postsQueries = {
+  all: ["posts"] as const,
+  published: () =>
+    queryOptions({
+      queryKey: [...postsQueries.all, "published"],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("posts")
+          .select()
+          .eq("published", true)
+          .order("created_at", { ascending: false })
+          .throwOnError();
+        return data;
+      },
+    }),
+  drafts: (userId: string) =>
+    queryOptions({
+      queryKey: [...postsQueries.all, "drafts", userId],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("posts")
+          .select()
+          .eq("author_id", userId)
+          .eq("published", false)
+          .order("created_at", { ascending: false })
+          .throwOnError();
+        return data;
+      },
+    }),
+};
+
 export default function App() {
-  const [posts, setPosts] = useState<Tables<"posts">[]>([]);
-  const [postsReloadCount, setPostsReloadCount] = useState(0);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const publishedPosts = useQuery(postsQueries.published());
   const [claims, setClaims] = useState<JwtPayload | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
   const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let ignore = false; // drop stale responses, per https://react.dev/learn/synchronizing-with-effects#fetching-data
-    supabase
-      .from("posts")
-      .select()
-      .eq("published", true)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (ignore) return;
-        if (error) {
-          setErrorMessage(error.message);
-          return;
-        }
-        setErrorMessage(null);
-        setPosts(data);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [postsReloadCount]);
-
-  function reloadPublishedPosts() {
-    setPostsReloadCount((count) => count + 1);
-  }
 
   // matches Supabase's React auth example: https://github.com/supabase/supabase/blob/ea17efb5890ea6496505a9ed57cf774b2f51032d/examples/auth/quickstarts/react/src/App.jsx
   useEffect(() => {
@@ -70,13 +76,11 @@ export default function App() {
       ) : (
         <AuthForm />
       )}
-      {claims && (
-        <MyDrafts key={claims.sub} userId={claims.sub} onPublished={reloadPublishedPosts} />
-      )}
+      {claims && <MyDrafts key={claims.sub} userId={claims.sub} />}
       <h2>Published</h2>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
+      {publishedPosts.error && <p role="alert">{publishedPosts.error.message}</p>}
       <ul>
-        {posts.map((post) => (
+        {publishedPosts.data?.map((post) => (
           <li key={post.id}>
             <strong>{post.title}</strong> {post.body}
           </li>
@@ -141,89 +145,66 @@ function AuthButtons({ signUp }: { signUp: () => Promise<void> }) {
   );
 }
 
-function MyDrafts({ userId, onPublished }: { userId: string; onPublished: () => void }) {
-  const [drafts, setDrafts] = useState<Tables<"posts">[]>([]);
-  const [draftsReloadCount, setDraftsReloadCount] = useState(0);
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  useEffect(() => {
-    let ignore = false; // drop stale responses, per https://react.dev/learn/synchronizing-with-effects#fetching-data
-    supabase
-      .from("posts")
-      .select()
-      .eq("author_id", userId)
-      .eq("published", false)
-      .order("created_at", { ascending: false })
-      .then(({ data, error }) => {
-        if (ignore) return;
-        if (error) {
-          setErrorMessage(error.message);
-          return;
-        }
-        setErrorMessage(null);
-        setDrafts(data);
-      });
-    return () => {
-      ignore = true;
-    };
-  }, [userId, draftsReloadCount]);
-
-  function reloadMyDrafts() {
-    setDraftsReloadCount((count) => count + 1);
-  }
-
-  async function publish(postId: number) {
-    const { error } = await supabase
-      .from("posts")
-      .update({ published: true })
-      .eq("id", postId)
-      .select()
-      .single();
-    if (error) {
-      setErrorMessage(error.message);
-      return;
-    }
-    reloadMyDrafts();
-    onPublished();
-  }
+function MyDrafts({ userId }: { userId: string }) {
+  const drafts = useQuery(postsQueries.drafts(userId));
 
   return (
     <>
-      <NewDraftForm onCreated={reloadMyDrafts} />
+      <NewDraftForm />
       <h2>My drafts</h2>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
+      {drafts.error && <p role="alert">{drafts.error.message}</p>}
       <ul>
-        {drafts.map((draft) => (
-          <li key={draft.id}>
-            <form action={() => publish(draft.id)}>
-              <strong>{draft.title}</strong> {draft.body} <PendingButton>Publish</PendingButton>
-            </form>
-          </li>
+        {drafts.data?.map((draft) => (
+          <DraftItem key={draft.id} draft={draft} />
         ))}
       </ul>
     </>
   );
 }
 
-function NewDraftForm({ onCreated }: { onCreated: () => void }) {
-  const [title, setTitle] = useState("");
-  const [body, setBody] = useState("");
-  const [errorMessage, setErrorMessage] = useState<string | null>(null);
-
-  async function createDraft() {
-    const { error } = await supabase.from("posts").insert({ title, body });
-    if (error) {
-      setErrorMessage(error.message);
-      return;
-    }
-    setErrorMessage(null);
-    setTitle("");
-    setBody("");
-    onCreated();
-  }
+function DraftItem({ draft }: { draft: Tables<"posts"> }) {
+  const queryClient = useQueryClient();
+  const publish = useMutation({
+    mutationFn: async () => {
+      await supabase
+        .from("posts")
+        .update({ published: true })
+        .eq("id", draft.id)
+        .select()
+        .single()
+        .throwOnError();
+    },
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postsQueries.all }),
+  });
 
   return (
-    <form action={createDraft}>
+    <li>
+      <strong>{draft.title}</strong> {draft.body}{" "}
+      <button onClick={() => publish.mutate()} disabled={publish.isPending}>
+        Publish
+      </button>
+      {publish.error && <p role="alert">{publish.error.message}</p>}
+    </li>
+  );
+}
+
+function NewDraftForm() {
+  const queryClient = useQueryClient();
+  const [title, setTitle] = useState("");
+  const [body, setBody] = useState("");
+  const createDraft = useMutation({
+    mutationFn: async (draft: Pick<TablesInsert<"posts">, "title" | "body">) => {
+      await supabase.from("posts").insert(draft).throwOnError();
+    },
+    onSuccess: () => {
+      setTitle("");
+      setBody("");
+      return queryClient.invalidateQueries({ queryKey: postsQueries.all });
+    },
+  });
+
+  return (
+    <form action={() => createDraft.mutate({ title, body })}>
       <h2>New draft</h2>
       <input
         placeholder="Title"
@@ -232,13 +213,8 @@ function NewDraftForm({ onCreated }: { onCreated: () => void }) {
         required
       />
       <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
-      <PendingButton>Save draft</PendingButton>
-      {errorMessage && <p role="alert">{errorMessage}</p>}
+      <button disabled={createDraft.isPending}>Save draft</button>
+      {createDraft.error && <p role="alert">{createDraft.error.message}</p>}
     </form>
   );
-}
-
-function PendingButton({ children }: { children: string }) {
-  const { pending } = useFormStatus();
-  return <button disabled={pending}>{children}</button>;
 }
