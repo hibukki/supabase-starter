@@ -1,5 +1,11 @@
-import { useEffect, useState } from "react";
-import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { useEffect, useState, type ReactNode } from "react";
+import {
+  queryOptions,
+  useMutation,
+  useQuery,
+  useQueryClient,
+  type UseQueryResult,
+} from "@tanstack/react-query";
 import { useFormStatus } from "react-dom";
 import type { JwtPayload } from "@supabase/supabase-js";
 import type { Tables, TablesInsert } from "./database.types";
@@ -78,14 +84,17 @@ export default function App() {
       )}
       {claims && <MyDrafts key={claims.sub} userId={claims.sub} />}
       <h2>Published</h2>
-      {publishedPosts.error && <p role="alert">{publishedPosts.error.message}</p>}
-      <ul>
-        {publishedPosts.data?.map((post) => (
-          <li key={post.id}>
-            <strong>{post.title}</strong> {post.body}
-          </li>
-        ))}
-      </ul>
+      <QueryResult query={publishedPosts}>
+        {(posts) => (
+          <ul>
+            {posts.map((post) => (
+              <li key={post.id}>
+                <strong>{post.title}</strong> {post.body}
+              </li>
+            ))}
+          </ul>
+        )}
+      </QueryResult>
     </main>
   );
 }
@@ -152,12 +161,15 @@ function MyDrafts({ userId }: { userId: string }) {
     <>
       <NewDraftForm />
       <h2>My drafts</h2>
-      {drafts.error && <p role="alert">{drafts.error.message}</p>}
-      <ul>
-        {drafts.data?.map((draft) => (
-          <DraftItem key={draft.id} draft={draft} />
-        ))}
-      </ul>
+      <QueryResult query={drafts}>
+        {(drafts) => (
+          <ul>
+            {drafts.map((draft) => (
+              <DraftItem key={draft.id} draft={draft} />
+            ))}
+          </ul>
+        )}
+      </QueryResult>
     </>
   );
 }
@@ -174,7 +186,9 @@ function DraftItem({ draft }: { draft: Tables<"posts"> }) {
         .single()
         .throwOnError();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: postsQueries.all }),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: postsQueries.all });
+    },
   });
 
   return (
@@ -196,25 +210,43 @@ function NewDraftForm() {
     mutationFn: async (draft: Pick<TablesInsert<"posts">, "title" | "body">) => {
       await supabase.from("posts").insert(draft).throwOnError();
     },
-    onSuccess: () => {
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: postsQueries.all });
       setTitle("");
       setBody("");
-      return queryClient.invalidateQueries({ queryKey: postsQueries.all });
     },
   });
 
   return (
     <form action={() => createDraft.mutate({ title, body })}>
       <h2>New draft</h2>
-      <input
-        placeholder="Title"
-        value={title}
-        onChange={(e) => setTitle(e.target.value)}
-        required
-      />
-      <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
-      <button disabled={createDraft.isPending}>Save draft</button>
+      <fieldset disabled={createDraft.isPending}>
+        <input
+          placeholder="Title"
+          value={title}
+          onChange={(e) => setTitle(e.target.value)}
+          required
+        />
+        <textarea placeholder="Body" value={body} onChange={(e) => setBody(e.target.value)} />
+        <button>Save draft</button>
+      </fieldset>
       {createDraft.error && <p role="alert">{createDraft.error.message}</p>}
     </form>
+  );
+}
+
+function QueryResult<TData>({
+  query,
+  children,
+}: {
+  query: UseQueryResult<TData>;
+  children: (data: TData) => ReactNode;
+}) {
+  if (query.isPending) return <p>Loading…</p>;
+  return (
+    <>
+      {query.error && <p role="alert">{query.error.message}</p>}
+      {query.data !== undefined && children(query.data)}
+    </>
   );
 }
