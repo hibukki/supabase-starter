@@ -53,7 +53,7 @@ jobs:
       - name: Assert the frontend type-checks and builds
         run: pnpm build
 
-  # Per https://supabase.com/docs/guides/deployment/managing-environments
+  # own CD pipeline, per https://supabase.com/docs/guides/deployment/managing-environments
   migrate:
     if: github.event_name == 'push'
     needs: [database, frontend]
