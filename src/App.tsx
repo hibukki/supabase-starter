@@ -1,23 +1,44 @@
 import { useEffect, useState } from "react";
-import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { queryOptions, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useFormStatus } from "react-dom";
 import type { JwtPayload } from "@supabase/supabase-js";
 import type { Tables, TablesInsert } from "./database.types";
 import { supabase } from "./lib/supabaseClient";
 
+// query key factory per https://tanstack.com/query/v5/docs/framework/react/guides/query-options
+const postsQueries = {
+  all: ["posts"] as const,
+  published: () =>
+    queryOptions({
+      queryKey: [...postsQueries.all, "published"],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("posts")
+          .select()
+          .eq("published", true)
+          .order("created_at", { ascending: false })
+          .throwOnError();
+        return data;
+      },
+    }),
+  drafts: (userId: string) =>
+    queryOptions({
+      queryKey: [...postsQueries.all, "drafts", userId],
+      queryFn: async () => {
+        const { data } = await supabase
+          .from("posts")
+          .select()
+          .eq("author_id", userId)
+          .eq("published", false)
+          .order("created_at", { ascending: false })
+          .throwOnError();
+        return data;
+      },
+    }),
+};
+
 export default function App() {
-  const publishedPosts = useQuery({
-    queryKey: ["posts", "published"],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("posts")
-        .select()
-        .eq("published", true)
-        .order("created_at", { ascending: false })
-        .throwOnError();
-      return data;
-    },
-  });
+  const publishedPosts = useQuery(postsQueries.published());
   const [claims, setClaims] = useState<JwtPayload | null>(null);
   const [authErrorMessage, setAuthErrorMessage] = useState<string | null>(null);
   const [signOutErrorMessage, setSignOutErrorMessage] = useState<string | null>(null);
@@ -125,19 +146,7 @@ function AuthButtons({ signUp }: { signUp: () => Promise<void> }) {
 }
 
 function MyDrafts({ userId }: { userId: string }) {
-  const drafts = useQuery({
-    queryKey: ["posts", "drafts", userId],
-    queryFn: async () => {
-      const { data } = await supabase
-        .from("posts")
-        .select()
-        .eq("author_id", userId)
-        .eq("published", false)
-        .order("created_at", { ascending: false })
-        .throwOnError();
-      return data;
-    },
-  });
+  const drafts = useQuery(postsQueries.drafts(userId));
 
   return (
     <>
@@ -165,7 +174,7 @@ function DraftItem({ draft }: { draft: Tables<"posts"> }) {
         .single()
         .throwOnError();
     },
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: ["posts"] }),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: postsQueries.all }),
   });
 
   return (
@@ -184,13 +193,13 @@ function NewDraftForm() {
   const [title, setTitle] = useState("");
   const [body, setBody] = useState("");
   const createDraft = useMutation({
-    mutationFn: async (draft: TablesInsert<"posts">) => {
+    mutationFn: async (draft: Pick<TablesInsert<"posts">, "title" | "body">) => {
       await supabase.from("posts").insert(draft).throwOnError();
     },
     onSuccess: () => {
       setTitle("");
       setBody("");
-      return queryClient.invalidateQueries({ queryKey: ["posts"] });
+      return queryClient.invalidateQueries({ queryKey: postsQueries.all });
     },
   });
 
